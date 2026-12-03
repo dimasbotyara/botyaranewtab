@@ -39,3 +39,11 @@
     backdrop-filter: none;
     padding: 0;
 }
+
+/* ─── Light themes ──────────────────────────────────────────────────────── */
+/* A black text shadow turns into a grey halo behind dark text, so light
+ * themes get a soft light glow instead (also helps over wallpapers). */
+:root[data-theme-type="light"] .clock-time,
+:root[data-theme-type="light"] .widget-greeting {
+    text-shadow: 0 2px 12px rgba(255, 255, 255, 0.6);
+}

@@ -113,6 +113,16 @@ def init_db():
     c.execute("UPDATE OR IGNORE settings SET key = 'sync_enabled' WHERE key = 'websocket_sync'")
     c.execute("DELETE FROM settings WHERE key = 'websocket_sync'")
 
+    # The accent used to default to Catppuccin Mocha's mauve, which then
+    # overrode the accent of every other theme. An empty value now means
+    # "use the theme's own accent"; the old default is indistinguishable
+    # from a deliberate pick, so it is migrated too.
+    c.execute(
+        "UPDATE settings SET value = ?, updated_at = ? "
+        "WHERE key = 'accent_color' AND value = ?",
+        (json.dumps(""), time.time(), json.dumps("#cba6f7")),
+    )
+
     defaults = get_default_settings()
     for key, value in defaults.items():
         c.execute(
@@ -156,7 +166,8 @@ def get_default_settings():
 
         # Appearance
         "theme": "catppuccin-mocha",
-        "accent_color": "#cba6f7",
+        # Empty = "whatever the theme uses"; a hex value overrides the theme accent
+        "accent_color": "",
         "auto_theme": False,
         "auto_theme_light": "catppuccin-latte",
         "auto_theme_dark": "catppuccin-mocha",

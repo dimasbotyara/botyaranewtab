@@ -20,7 +20,6 @@ const App = {
         await I18n.init();
         Toast.init();
         Confetti.init();
-        Themes.apply(this.settings.theme || 'catppuccin-mocha');
         Background.init();
         Search.init();
         Shortcuts.init();
@@ -51,22 +50,35 @@ const App = {
         Widgets.updateGreeting();
     },
 
-    applySettings(s) {
-        const root = document.documentElement;
-
-        // Theme & Accents
-        Themes.apply(s.theme || 'catppuccin-mocha');
-        if (s.accent_color) {
-            root.style.setProperty('--accent', s.accent_color);
-        }
-
-        // Auto theme (light by day, dark by night)
+    /** Theme actually shown: auto theme (light by day, dark by night) or the pick. */
+    resolveTheme(s) {
         if (s.auto_theme) {
             const hour = new Date().getHours();
             const isDay = hour >= 7 && hour < 19;
-            const autoTheme = isDay ? (s.auto_theme_light || 'catppuccin-latte') : (s.auto_theme_dark || 'catppuccin-mocha');
-            Themes.apply(autoTheme);
+            return isDay ? (s.auto_theme_light || 'catppuccin-latte') : (s.auto_theme_dark || 'catppuccin-mocha');
         }
+        return s.theme || Themes.DEFAULT;
+    },
+
+    /**
+     * Accent actually shown. An empty `accent_color` means "whatever the theme
+     * uses"; a wallpaper-derived accent wins while it is switched on.
+     */
+    resolveAccent(s) {
+        if (s.bg_adaptive_color && s.bg_source === 'image') return Background.adaptiveAccent;
+        return s.accent_color;
+    },
+
+    applySettings(s) {
+        const root = document.documentElement;
+
+        // The wallpaper accent is cached by Background: forget it as soon as it
+        // no longer applies, otherwise it would stick around as a stale override
+        if (!(s.bg_adaptive_color && s.bg_source === 'image')) Background.adaptiveAccent = null;
+
+        // Theme & accent (both go through Themes so every derived token —
+        // -rgb triplets, --on-accent, --select-arrow — stays in sync)
+        Themes.apply(this.resolveTheme(s), this.resolveAccent(s));
 
         // Font Family
         if (s.font_family) {

@@ -70,7 +70,7 @@
 
 .bg-src-btn.active {
     border-color: var(--accent);
-    background: rgba(203, 166, 247, 0.12);
+    background: rgba(var(--accent-rgb), 0.12);
     color: var(--accent);
     font-weight: 600;
 }

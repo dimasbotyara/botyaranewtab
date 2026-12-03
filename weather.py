@@ -3,6 +3,7 @@
 from urllib.parse import quote, quote_plus
 
 import requests
+from config import APP_VERSION
 from console_ui import console
 
 WMO_CODES = {
@@ -80,7 +81,7 @@ METNO_TO_WMO = {
     "heavyrainandthunder": 96,
 }
 
-METNO_USER_AGENT = "botyaranewtab/0.2.1 (github.com/dimasbotyara/botyaranewtab)"
+METNO_USER_AGENT = f"botyaranewtab/{APP_VERSION} (github.com/dimasbotyara/botyaranewtab)"
 
 # Provider that worked last (avoid paying the timeout of a dead one
 # on every refresh). Benign races under the threaded dev server.

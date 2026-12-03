@@ -245,6 +245,7 @@ TRANSLATIONS = {
         # Toasts
         "toast_settings_saved": "Settings saved",
         "toast_theme_applied": "Theme applied",
+        "toast_auto_theme_off": "Auto theme off",
         "toast_shortcut_added": "Shortcut added",
         "toast_shortcut_deleted": "Shortcut deleted",
         "toast_bg_uploaded": "Background uploaded",
@@ -504,6 +505,7 @@ TRANSLATIONS = {
 
         "toast_settings_saved": "Настройки сохранены",
         "toast_theme_applied": "Тема применена",
+        "toast_auto_theme_off": "Авто-тема выключена",
         "toast_shortcut_added": "Ссылка добавлена",
         "toast_shortcut_deleted": "Ссылка удалена",
         "toast_bg_uploaded": "Фон загружен",

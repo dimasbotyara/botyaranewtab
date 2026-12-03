@@ -16,7 +16,7 @@
 .search-wrapper {
     display: flex;
     align-items: center;
-    background: rgba(49, 50, 68, var(--element-opacity));
+    background: rgba(var(--bg-surface-rgb), var(--element-opacity));
     backdrop-filter: blur(var(--backdrop-blur));
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -50,7 +50,7 @@
 .search-add-btn:hover,
 .search-settings-btn:hover {
     color: var(--accent);
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(var(--text-primary-rgb), 0.08);
 }
 
 .search-engine-icon-text {
@@ -80,7 +80,7 @@
     top: calc(100% + 8px);
     left: 0;
     right: 0;
-    background: rgba(49, 50, 68, 0.95);
+    background: rgba(var(--bg-surface-rgb), 0.95);
     backdrop-filter: blur(var(--backdrop-blur));
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -112,7 +112,7 @@
     width: 20px;
     height: 20px;
     border-radius: 4px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(var(--text-primary-rgb), 0.25);
 }
 
 .autocomplete-item {
@@ -124,6 +124,6 @@
 
 .autocomplete-item:hover,
 .autocomplete-item.selected {
-    background: rgba(203, 166, 247, 0.15);
+    background: rgba(var(--accent-rgb), 0.15);
     color: var(--accent);
 }

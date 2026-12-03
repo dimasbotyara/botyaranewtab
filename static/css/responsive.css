@@ -159,10 +159,13 @@
         touch-action: manipulation;
     }
 
-    /* Comfortable touch targets */
+    /* Comfortable touch targets — the knob follows through the custom
+     * properties defined on .toggle-slider in controls.css */
     .toggle-slider {
         width: 48px;
         height: 28px;
+        --toggle-knob: 20px;
+        --toggle-gap: 3px;
     }
 
     .accent-dot {

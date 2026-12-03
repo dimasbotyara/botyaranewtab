@@ -1,4 +1,16 @@
 /* Shortcuts manager with folders */
+
+/**
+ * data-attributes for a letter tile: the fill plus a letter colour that is
+ * readable on it (dark fills used to get an invisible dark letter).
+ * No colour stored → the tile follows the theme accent.
+ */
+function tileColors(color) {
+    const bg = safeColor(color);
+    const fg = hexToRgb(bg) ? readableTextColor(bg) : 'var(--on-accent)';
+    return `data-bg="${esc(bg)}" data-fg="${esc(fg)}"`;
+}
+
 const Shortcuts = {
     container: null,
     grid: null,
@@ -82,7 +94,7 @@ const Shortcuts = {
                 const iconSrc = safeUrl(sc.custom_icon_path || sc.icon_path);
                 return iconSrc
                 ? `<img src="/static/${iconSrc}" alt="" class="folder-mini-icon">`
-                : `<div class="folder-mini-letter" data-bg="${safeColor(sc.color)}">${esc((sc.title || '?')[0])}</div>`;
+                : `<div class="folder-mini-letter" ${tileColors(sc.color)}>${esc((sc.title || '?')[0])}</div>`;
             }).join('')}
             </div>
             </div>
@@ -158,7 +170,7 @@ const Shortcuts = {
         const iconSrc = safeUrl(sc.custom_icon_path || sc.icon_path);
         const iconHtml = iconSrc
         ? `<img src="/static/${iconSrc}" alt="" class="shortcut-icon-img" loading="lazy">`
-        : `<div class="shortcut-icon-letter" data-bg="${safeColor(sc.color)}">${esc((sc.title || '?')[0].toUpperCase())}</div>`;
+        : `<div class="shortcut-icon-letter" ${tileColors(sc.color)}>${esc((sc.title || '?')[0].toUpperCase())}</div>`;
 
         // href is validated server-side (http/https only) and escaped here
         const href = /^https?:\/\//i.test(sc.url || '') ? esc(sc.url) : '#';
@@ -224,7 +236,7 @@ const Shortcuts = {
                 document.getElementById('shortcut-edit-url').value = sc.url;
                 document.getElementById('shortcut-edit-title').value = sc.title;
                 document.getElementById('shortcut-edit-group').value = sc.group_name || '';
-                document.getElementById('shortcut-edit-color').value = sc.color || '#cba6f7';
+                document.getElementById('shortcut-edit-color').value = sc.color || Themes.accent;
                 titleEl.setAttribute('data-i18n', 'edit_shortcut');
                 titleEl.textContent = I18n.t('edit_shortcut');
                 deleteBtn.classList.remove('hidden');
@@ -233,7 +245,7 @@ const Shortcuts = {
             document.getElementById('shortcut-edit-url').value = '';
             document.getElementById('shortcut-edit-title').value = '';
             document.getElementById('shortcut-edit-group').value = '';
-            document.getElementById('shortcut-edit-color').value = '#cba6f7';
+            document.getElementById('shortcut-edit-color').value = Themes.accent;
             titleEl.setAttribute('data-i18n', 'add_shortcut');
             titleEl.textContent = I18n.t('add_shortcut');
             deleteBtn.classList.add('hidden');

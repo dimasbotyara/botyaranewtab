@@ -20,7 +20,7 @@
 }
 
 .toast {
-    background: rgba(49, 50, 68, 0.95);
+    background: rgba(var(--bg-surface-rgb), 0.95);
     backdrop-filter: blur(12px);
     border: 1px solid var(--border);
     color: var(--text-primary);
@@ -43,14 +43,20 @@
     transform: translateY(-8px) scale(0.95);
 }
 
+/* Semantic colour = border + tint; the text stays --text-primary so it is
+ * readable in every theme (light Nord's green is 1.7:1 on its own surface) */
 .toast-success {
     border-color: var(--success);
-    color: var(--success);
+    background:
+        linear-gradient(rgba(var(--success-rgb), 0.14), rgba(var(--success-rgb), 0.14)),
+        rgba(var(--bg-surface-rgb), 0.95);
 }
 
 .toast-error {
     border-color: var(--danger);
-    color: var(--danger);
+    background:
+        linear-gradient(rgba(var(--danger-rgb), 0.14), rgba(var(--danger-rgb), 0.14)),
+        rgba(var(--bg-surface-rgb), 0.95);
 }
 
 .confetti-canvas {

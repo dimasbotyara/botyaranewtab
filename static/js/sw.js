@@ -1,7 +1,7 @@
 /* Service Worker for Offline New Tab */
 // Bump this when static assets change: assets are served stale-while-revalidate,
 // so a new version tag is what guarantees the updated files win.
-const CACHE_NAME = 'botyaranewtab-v4';
+const CACHE_NAME = 'botyaranewtab-v5';
 const STATIC_ASSETS = [
     '/',
     '/manifest.json',

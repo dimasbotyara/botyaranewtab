@@ -7,6 +7,9 @@ const Background = {
     kenBurnsInterval: null,
     rotateInterval: null,
     backgrounds: [],
+    backgroundsLoadedAt: 0,
+    adaptiveAccent: null,   // dominant colour of the current wallpaper, see applyImage()
+    applyToken: 0,          // guards against a slow fetch overwriting a newer apply()
 
     init() {
         this.bgLayer = document.getElementById('bg-layer');
@@ -17,6 +20,7 @@ const Background = {
     async apply(settings) {
         if (!this.bgLayer) this.init();
         const s = settings;
+        const token = ++this.applyToken;
 
         // Reset
         this.bgLayer.style.cssText = '';
@@ -36,7 +40,8 @@ const Background = {
             const angle = s.bg_gradient_angle || 135;
             this.bgLayer.style.background = `linear-gradient(${angle}deg, ${from}, ${to})`;
         } else if (source === 'image') {
-            await this.applyImage(s);
+            await this.applyImage(s, token);
+            if (token !== this.applyToken) return;   // superseded while fetching
         }
 
         // Effects
@@ -65,30 +70,55 @@ const Background = {
         }
     },
 
-    async applyImage(s) {
+    /**
+     * Background list, fetched at most every 30 s — apply() runs on every
+     * settings change, and dragging a slider must not fire a request per tick.
+     */
+    async loadBackgrounds(force = false) {
+        const fresh = this.backgroundsLoadedAt > 0 && Date.now() - this.backgroundsLoadedAt < 30000;
+        if (!force && fresh) return this.backgrounds;
+        try {
+            const resp = await fetch('/api/backgrounds');
+            this.backgrounds = await resp.json();
+            this.backgroundsLoadedAt = Date.now();
+        } catch (e) {
+            console.error('Failed to load backgrounds:', e);
+        }
+        return this.backgrounds;
+    },
+
+    /** Called by the settings panel once it has fetched a fresh list. */
+    setBackgrounds(images) {
+        this.backgrounds = images;
+        this.backgroundsLoadedAt = Date.now();
+    },
+
+    async applyImage(s, token) {
         let imageUrl = '';
+        let current = null;
         const bgId = s.bg_image_id;
 
         if (bgId) {
-            // Fetch background info
-            try {
-                const resp = await fetch('/api/backgrounds');
-                this.backgrounds = await resp.json();
-                const bg = this.backgrounds.find(b => b.id === bgId);
-                if (bg) {
-                    imageUrl = `/static/backgrounds/${bg.filename}`;
-                }
-            } catch (e) {
-                console.error('Failed to load backgrounds:', e);
+            let list = await this.loadBackgrounds();
+            current = list.find(b => b.id === bgId);
+            if (!current) {
+                // Not in the cached list: it may have just been uploaded elsewhere
+                list = await this.loadBackgrounds(true);
+                current = list.find(b => b.id === bgId);
+            }
+            if (current) {
+                imageUrl = `/static/backgrounds/${current.filename}`;
             }
         }
 
         if (!imageUrl && this.backgrounds.length > 0) {
             // Pick random
-            const bg = this.backgrounds[Math.floor(Math.random() * this.backgrounds.length)];
-            imageUrl = `/static/backgrounds/${bg.filename}`;
+            current = this.backgrounds[Math.floor(Math.random() * this.backgrounds.length)];
+            imageUrl = `/static/backgrounds/${current.filename}`;
         }
 
+        // A newer apply() already reset the layer — don't paint over it
+        if (token !== this.applyToken) return;
         if (!imageUrl) return;
 
         const scaleMode = s.bg_scale_mode || 'cover';
@@ -127,16 +157,16 @@ const Background = {
                 break;
         }
 
-        // Adaptive color
-        if (s.bg_adaptive_color && bgId) {
-            try {
-                const colorResp = await fetch(`/api/backgrounds/${bgId}/colors`);
-                const colors = await colorResp.json();
-                if (colors.dominant) {
-                    document.documentElement.style.setProperty('--accent', colors.dominant);
-                }
-            } catch (e) {
-                console.error('Adaptive color error:', e);
+        // Adaptive color: the wallpaper's dominant colour becomes the accent.
+        // It goes through Themes.setAccent() so --accent-rgb / --on-accent
+        // follow, and it is cached for App.resolveAccent() — otherwise the next
+        // applySettings() would immediately overwrite it with accent_color.
+        if (s.bg_adaptive_color && current?.dominant_color) {
+            const accent = readableOn(Themes.colors?.['--bg-base'] || '#1e1e2e', current.dominant_color);
+            if (accent) {
+                this.adaptiveAccent = accent;
+                Themes.setAccent(accent);
+                Settings.refreshAccentUI?.();
             }
         }
     },
@@ -207,7 +237,7 @@ const Background = {
         const s = settings;
 
         if (s.bg_source === 'theme') {
-            preview.style.background = getComputedStyle(document.documentElement).getPropertyValue('--bg-base');
+            preview.style.background = 'var(--bg-base)';
         } else if (s.bg_source === 'solid') {
             preview.style.background = s.bg_solid_color || '#1e1e2e';
         } else if (s.bg_source === 'gradient') {
