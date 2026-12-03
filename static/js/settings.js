@@ -54,8 +54,7 @@ const Settings = {
         this.setChecked('set-in-search', s.settings_in_search);
         this.setChecked('set-focus-mode', s.focus_mode);
         this.setChecked('set-zen-mode', s.zen_mode);
-        this.setVal('set-accent-color', s.accent_color);
-        this.setVal('set-accent-color-hex', s.accent_color);
+        this.refreshAccentUI();
         this.setChecked('set-auto-theme', s.auto_theme);
         this.setVal('set-animation', s.animation_type);
         this.setChecked('set-compact', s.compact_mode);
@@ -113,9 +112,6 @@ const Settings = {
         this.loadFontsDropdown(s.font_family);
         this.setVal('set-weather-city', s.weather_city || '');
         this.setVal('set-weather-units', s.weather_units || 'celsius');
-        // Update swatch
-        const swatch = document.getElementById('accent-color-swatch');
-        if (swatch) swatch.style.background = s.accent_color;
         // Rotate visibility
         document.getElementById('bg-rotate-interval-group').style.display = s.bg_rotate_enabled ? '' : 'none';
         // Widget sub-settings
@@ -125,24 +121,59 @@ const Settings = {
         Background.updatePreview(s);
     },
 
+    /**
+     * Accent shown right now (theme accent, custom override or wallpaper
+     * colour) → colour input, hex field, swatch and the active palette dot.
+     */
+    refreshAccentUI() {
+        const accent = Themes.accent;
+        const hex = document.getElementById('set-accent-color-hex');
+        // Never clobber a half-typed value in the field being edited; anything
+        // else (including a finished hex after a theme switch) follows the accent
+        const typing = hex && hex === document.activeElement && !/^#[0-9a-f]{6}$/i.test(hex.value.trim());
+        if (hex && !typing && hex.value !== accent) hex.value = accent;
+        const picker = document.getElementById('set-accent-color');
+        if (picker && picker.value !== accent) picker.value = accent;   // rewriting moves the picker
+        const swatch = document.getElementById('accent-color-swatch');
+        if (swatch) swatch.style.background = accent;
+        document.querySelectorAll('#accent-palette .accent-dot').forEach(d => {
+            d.classList.toggle('active', d.dataset.color === accent);
+        });
+    },
+
+    /**
+     * Explicit accent pick from the palette / colour inputs.
+     * There is only one accent, so a manual pick switches the wallpaper-driven
+     * "Adaptive color" off — otherwise it would overwrite the pick at once.
+     */
+    setAccent(color) {
+        if (App.settings.bg_adaptive_color) {
+            App.updateSetting('bg_adaptive_color', false);
+            this.setChecked('set-bg-adaptive', false);
+        }
+        App.updateSetting('accent_color', color);
+        this.refreshAccentUI();
+    },
+
     loadAccentPalette() {
         const palette = document.getElementById('accent-palette');
         if (!palette) return;
 
-        const currentTheme = App.settings.theme || 'catppuccin-mocha';
-        const theme = Themes.list[currentTheme];
+        const theme = Themes.list[Themes.currentId] || Themes.list[Themes.DEFAULT];
 
-        // Build a palette from the current theme + popular palettes
+        // The theme's own colours first, then popular accents from other themes
         const colors = new Set();
+        const add = (c) => {
+            const hex = normalizeHex(c);
+            if (hex) colors.add(hex);
+        };
 
-        // Current theme accents
         if (theme?.colors) {
-            for (const [key, val] of Object.entries(theme.colors)) {
-                if (!key.includes('bg-') && !key.includes('text-') && !key.includes('border') && val.startsWith('#')) {
-                    colors.add(val);
-                }
+            for (const token of ['--accent', '--accent-hover', '--success', '--warning', '--error']) {
+                add(theme.colors[token]);
             }
         }
+        (theme?.palette || []).forEach(add);
 
         // Extra popular accent colors
         const extras = [
@@ -154,9 +185,9 @@ const Settings = {
             '#fabd2f', '#fe8019', '#b8bb26', '#83a598', '#fb4934',
             '#7c3aed', '#a855f7', '#f43f5e', '#34d399', '#fbbf24',
         ];
-        extras.forEach(c => colors.add(c));
+        extras.forEach(add);
 
-        const currentAccent = App.settings.accent_color || '#cba6f7';
+        const currentAccent = Themes.accent;
 
         palette.innerHTML = Array.from(colors).map(c => `
         <button class="accent-dot ${c === currentAccent ? 'active' : ''}" data-color="${esc(c)}"
@@ -165,15 +196,7 @@ const Settings = {
         applyDynamicColors(palette);
 
         palette.querySelectorAll('.accent-dot').forEach(dot => {
-            dot.addEventListener('click', () => {
-                const color = dot.dataset.color;
-                palette.querySelectorAll('.accent-dot').forEach(d => d.classList.toggle('active', d.dataset.color === color));
-                App.updateSetting('accent_color', color);
-                document.getElementById('set-accent-color').value = color;
-                document.getElementById('set-accent-color-hex').value = color;
-                const swatch = document.getElementById('accent-color-swatch');
-                if (swatch) swatch.style.background = color;
-            });
+            dot.addEventListener('click', () => this.setAccent(dot.dataset.color));
         });
     },
 
@@ -203,7 +226,6 @@ const Settings = {
         autoSave('set-in-search', 'settings_in_search');
         autoSave('set-focus-mode', 'focus_mode');
         autoSave('set-zen-mode', 'zen_mode');
-        autoSave('set-accent-color', 'accent_color');
         autoSave('set-auto-theme', 'auto_theme');
         autoSave('set-animation', 'animation_type');
         autoSave('set-compact', 'compact_mode');
@@ -217,19 +239,18 @@ const Settings = {
         autoSave('set-custom-css', 'custom_css');
 
         document.getElementById('set-accent-color')?.addEventListener('input', (e) => {
-            document.getElementById('set-accent-color-hex').value = e.target.value;
-            const swatch = document.getElementById('accent-color-swatch');
-            if (swatch) swatch.style.background = e.target.value;
+            this.setAccent(e.target.value);
         });
-            document.getElementById('set-accent-color-hex')?.addEventListener('input', (e) => {
-                const v = e.target.value.trim();
-                if (/^#[0-9a-f]{6}$/i.test(v)) {
-                    document.getElementById('set-accent-color').value = v;
-                    App.updateSetting('accent_color', v);
-                    const swatch = document.getElementById('accent-color-swatch');
-                    if (swatch) swatch.style.background = v;
-                }
-            });
+        document.getElementById('set-accent-color-hex')?.addEventListener('input', (e) => {
+            const v = e.target.value.trim();
+            if (/^#[0-9a-f]{6}$/i.test(v)) {
+                this.setAccent(v);
+            } else if (v === '') {
+                // Empty field = "use the theme's own accent again"
+                this.setAccent('');
+                this.setVal('set-accent-color-hex', Themes.accent);
+            }
+        });
 
             autoSave('set-bg-scale', 'bg_scale_mode');
             autoSave('set-bg-solid-color', 'bg_solid_color');
@@ -490,7 +511,7 @@ const Settings = {
         const grid = document.getElementById('bg-images-grid'); if (!grid) return;
         const resp = await fetch('/api/backgrounds');
         const images = await resp.json();
-        Background.backgrounds = images;
+        Background.setBackgrounds(images);
         if (!images.length) { grid.innerHTML = `<div class="settings-hint">${I18n.t('bg_no_images')}</div>`; return; }
         grid.innerHTML = images.map(img => `
         <div class="bg-thumb-item ${App.settings.bg_image_id === img.id ? 'selected' : ''}" data-id="${Number(img.id)}">
@@ -538,7 +559,8 @@ const Settings = {
 
     loadThemeGrid() {
         const grid = document.getElementById('theme-grid'); if (!grid) return;
-        const currentTheme = App.settings.theme || 'catppuccin-mocha';
+        // Highlight what is on screen: with auto theme that is not settings.theme
+        const currentTheme = Themes.currentId;
         grid.innerHTML = Themes.getThemeList().map(t => `
         <div class="theme-card ${t.id === currentTheme ? 'active' : ''}" data-theme="${t.id}">
         <div class="theme-card-preview" data-bg="${safeColor(t.colors['--bg-base'])}">
@@ -552,11 +574,26 @@ const Settings = {
         applyDynamicColors(grid);
         grid.querySelectorAll('.theme-card').forEach(card => {
             card.addEventListener('click', () => {
-                grid.querySelectorAll('.theme-card').forEach(c => c.classList.toggle('active', c.dataset.theme === card.dataset.theme));
-                App.updateSetting('theme', card.dataset.theme);
-                Themes.apply(card.dataset.theme);
+                const id = card.dataset.theme;
+                grid.querySelectorAll('.theme-card').forEach(c => c.classList.toggle('active', c === card));
+
+                // A theme ships with its own accent: drop a custom override so
+                // the palette matches the theme exactly (the swatches below can
+                // still override it again).
+                App.updateSetting('accent_color', '');
+
+                // Auto theme would keep overriding the pick with the day/night
+                // themes, so an explicit choice switches it off.
+                if (App.settings.auto_theme) {
+                    App.updateSetting('auto_theme', false);
+                    this.setChecked('set-auto-theme', false);
+                    Toast.info(I18n.t('toast_auto_theme_off'));
+                }
+
+                App.updateSetting('theme', id);
                 Toast.info(I18n.t('toast_theme_applied'));
                 this.loadAccentPalette();
+                this.refreshAccentUI();
                 Background.updatePreview(App.settings);
             });
         });

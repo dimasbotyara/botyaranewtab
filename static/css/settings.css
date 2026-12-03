@@ -10,7 +10,7 @@
 .settings-btn {
     position: fixed;
     z-index: 10;
-    background: rgba(49, 50, 68, 0.7);
+    background: rgba(var(--bg-surface-rgb), 0.7);
     backdrop-filter: blur(12px);
     border: 1px solid var(--border);
     color: var(--text-secondary);
@@ -88,7 +88,7 @@
     max-width: 880px;
     height: 80vh;
     max-height: 700px;
-    background: rgba(30, 30, 46, 0.97);
+    background: rgba(var(--bg-base-rgb), 0.97);
     border: 1px solid var(--border);
     border-radius: calc(var(--radius) + 4px);
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
@@ -167,12 +167,12 @@
 }
 
 .settings-tab:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(var(--text-primary-rgb), 0.06);
     color: var(--text-primary);
 }
 
 .settings-tab.active {
-    background: rgba(203, 166, 247, 0.15);
+    background: rgba(var(--accent-rgb), 0.15);
     color: var(--accent);
     font-weight: 600;
 }
@@ -249,14 +249,14 @@
 
 .setting-btn.primary {
     background: var(--accent);
-    color: #11111b;
+    color: var(--on-accent);
     font-weight: 600;
     border-color: var(--accent);
 }
 
 .setting-btn.primary:hover {
     opacity: 0.9;
-    color: #11111b;
+    color: var(--on-accent);
 }
 
 .setting-btn.danger {
@@ -265,7 +265,7 @@
 }
 
 .setting-btn.danger:hover {
-    background: rgba(243, 139, 168, 0.15);
+    background: rgba(var(--danger-rgb), 0.15);
 }
 
 .setting-btn.small {
@@ -345,7 +345,7 @@
 .layout-btn.active,
 .ratio-btn.active {
     border-color: var(--accent);
-    background: rgba(203, 166, 247, 0.2);
+    background: rgba(var(--accent-rgb), 0.2);
     color: var(--accent);
 }
 
@@ -526,7 +526,7 @@
     z-index: 10;
     width: 90vw;
     max-width: 440px;
-    background: rgba(30, 30, 46, 0.98);
+    background: rgba(var(--bg-base-rgb), 0.98);
     border: 1px solid var(--border);
     border-radius: calc(var(--radius) + 4px);
     padding: 24px;

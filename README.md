@@ -13,7 +13,7 @@ No cloud. No telemetry. No accounts. Just you and your data.
 ![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
-![Version](https://img.shields.io/badge/version-0.2.1-ffc857.svg)
+![Version](https://img.shields.io/badge/version-0.2.2-ffc857.svg)
 ![Type](https://img.shields.io/badge/type-Local--First-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-purple.svg)
 ![Flask](https://img.shields.io/badge/flask-3.1-000000?logo=flask&logoColor=white)
@@ -69,7 +69,7 @@ Unlike other new tab extensions that lock you into their design, their servers, 
 
 ### 🎨 Appearance
 - **15+ built-in themes** — Catppuccin (Mocha, Macchiato, Frappé, Latte), Nord, Dracula, Tokyo Night, Gruvbox, Solarized, One Dark, Rosé Pine, Ayu, Midnight and more
-- **Accent color palette** — pick from your theme's palette or use any custom hex
+- **Accent color palette** — pick from your theme's palette or use any custom hex (picking a theme resets the accent to the theme's own)
 - **Custom fonts** — install your own `.woff2`, `.woff`, `.ttf`, `.otf` right from the settings panel
 - **Adjustable font sizes** — global, clock, greeting, shortcuts separately
 - **Corner radius, opacity, backdrop blur** — every slider you could want
@@ -369,20 +369,40 @@ const Themes = {
     list: {
         'my-theme': {
             name: 'My Theme',
-            type: 'dark',
+            type: 'dark',            // 'dark' | 'light'
             colors: {
                 '--bg-base': '#0a0a0a',
                 '--bg-surface': '#1a1a1a',
+                '--bg-overlay': '#262626',
                 '--text-primary': '#ffffff',
+                '--text-secondary': '#c8c8c8',
+                '--text-muted': '#8a8a8a',
                 '--accent': '#ff00ff',
-                // ...
-            }
+                '--accent-hover': '#ff66ff',
+                '--border': '#333333',
+                '--success': '#4ade80',
+                '--warning': '#facc15',
+                '--error': '#f87171',
+            },
+            palette: ['#ff00ff', '#00e5ff'],   // extra swatches in the accent picker
         }
     }
 };
 ```
 
 Reload the page and your theme shows up in the Appearance panel.
+
+How it works:
+
+- Every colour is published together with an `-rgb` triplet, so translucent
+  surfaces (dialogs, tiles, toasts, accent tints) follow the theme with
+  `rgba(var(--bg-surface-rgb), 0.7)`. **Never hard-code a colour in the
+  stylesheets** — `tests/test_themes.py` fails the build if you do.
+- `--on-accent` (text on top of an accent fill) is derived automatically.
+- Tokens you leave out fall back to Catppuccin Mocha.
+- Picking a theme in the UI resets a custom accent, so the theme always looks
+  exactly like its palette. Pick a swatch afterwards to override it; clearing
+  the hex field goes back to the theme's accent.
 
 ### Custom CSS
 
