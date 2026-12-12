@@ -122,10 +122,14 @@ const App = {
         // Custom CSS arrives as a stylesheet (CSP: no inline <style>).
         // Only touch the href when the content really changed, otherwise the
         // browser would re-parse the sheet on every sync tick.
+        // Re-point the stylesheet only when the CSS really changed, otherwise
+        // the browser re-parses it on every settings write. dataset.* is a
+        // property write (not an attribute), so there is no CSP concern.
         const customLink = document.getElementById('custom-css-link');
         if (customLink) {
             const href = `/api/custom.css?v=${hashString(s.custom_css || '')}`;
-            if (customLink.getAttribute('href') !== href) {
+            if (customLink.dataset.version !== href) {
+                customLink.dataset.version = href;
                 customLink.setAttribute('href', href);
             }
         }
@@ -220,13 +224,13 @@ const App = {
     toggleFocusMode() {
         const current = !this.settings.focus_mode;
         this.updateSetting('focus_mode', current);
-        Toast.info(`Focus Mode: ${current ? I18n.t('enabled') : I18n.t('disabled')}`);
+        Toast.info(`${I18n.t('focus_mode')}: ${current ? I18n.t('enabled') : I18n.t('disabled')}`);
     },
 
     toggleZenMode() {
         const current = !this.settings.zen_mode;
         this.updateSetting('zen_mode', current);
-        Toast.info(`Zen Mode: ${current ? I18n.t('enabled') : I18n.t('disabled')}`);
+        Toast.info(`${I18n.t('zen_mode')}: ${current ? I18n.t('enabled') : I18n.t('disabled')}`);
     },
 
     showFirstRunModal() {
@@ -240,7 +244,7 @@ const App = {
 
         const finish = (name = '') => {
             modal.classList.add('hidden');
-            this.updateSetting('username', name.trim());
+            this.updateSetting('username', String(name || '').trim());
             this.updateSetting('first_run', false);
             Widgets.updateGreeting();
             Confetti.fire(3000);

@@ -1,5 +1,6 @@
 """botyaranewtab — Flask application."""
 
+import datetime
 import ipaddress
 import json
 import os
@@ -25,7 +26,9 @@ from database import (
     get_settings_version
 )
 from greetings import get_greeting, get_all_greetings, get_time_period
-from search_engine import parse_query, get_engines_list, get_bangs_list
+from search_engine import (
+    parse_query, get_engines_list, get_bangs_list, is_url,
+)
 from favicon_parser import get_favicon
 from color_extractor import extract_colors
 from weather import get_weather, geocode_city, reverse_geocode
@@ -43,6 +46,8 @@ SEARCH_HISTORY_LIMIT = 500
 MAX_IMPORT_ITEMS = 500
 MAX_FONT_BYTES = 10 * 1024 * 1024
 FONT_FAMILY_RE = re.compile(r"^[\w\- ]{1,64}$")
+# Anything that is not a letter/digit/space/dash is dropped from font names
+FONT_NAME_RE = re.compile(r"[^\w \-]", re.UNICODE)
 ALLOWED_BG_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 ALLOWED_ICON_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico"}
 
@@ -149,18 +154,52 @@ def clean_url(value) -> str:
 
     try:
         host = parsed.hostname or ""
-        parsed.port  # raises ValueError for "host:alert(1)"
+        _ = parsed.port  # raises ValueError for "host:alert(1)"
     except ValueError:
-        raise ValueError("Invalid URL")
+        raise ValueError("Invalid URL") from None
 
     try:
         ascii_host = host.encode("idna").decode("ascii").lower()
     except (UnicodeError, ValueError):
-        raise ValueError("Invalid URL")
+        raise ValueError("Invalid URL") from None
     if not ascii_host or not HOST_RE.match(ascii_host):
         raise ValueError("Invalid URL")
 
     return url[:2048]
+
+
+def hostname_title(url: str) -> str:
+    """Human title for a shortcut without one: "example.com", not the URL."""
+    try:
+        host = urlparse(url).netloc
+    except ValueError:
+        host = ""
+    host = host.split("@")[-1].split(":")[0]
+    if host.startswith("www."):
+        host = host[4:]
+    return host or url[:MAX_TEXT_FIELD]
+
+
+def safe_upload_name(filename: str, fallback: str = "file.bin") -> str:
+    """ASCII filename that keeps its extension.
+
+    ``secure_filename('фото.png')`` is ``'png'``: the dot and the stem are both
+    dropped, so the icon was saved as a file *named* ``png`` with no extension
+    and never rendered. Same for any non-ASCII name.
+    """
+    raw = os.path.basename(filename or "")
+    stem, ext = os.path.splitext(raw)
+
+    stem_ascii = secure_filename(stem)
+    ext_ascii = secure_filename(ext.lstrip(".")).lower()
+
+    fb_stem, fb_ext = os.path.splitext(fallback)
+    if not ext_ascii:
+        ext_ascii = fb_ext.lstrip(".").lower() or "bin"
+    if not stem_ascii:
+        stem_ascii = fb_stem or "file"
+
+    return f"{stem_ascii}.{ext_ascii}"
 
 
 def clean_shortcut_fields(data: dict) -> dict:
@@ -169,7 +208,12 @@ def clean_shortcut_fields(data: dict) -> dict:
     if "url" in data:
         out["url"] = clean_url(data["url"])
     if "title" in data:
-        out["title"] = clean_text(data["title"]) or clean_url(data.get("url", out.get("url", "")))
+        title = clean_text(data["title"]).strip()
+        if not title:
+            # An empty title must not break the update: fall back to the host
+            url = data.get("url") or out.get("url") or ""
+            title = hostname_title(clean_url(url)) if str(url).strip() else ""
+        out["title"] = title
     for key in ("icon_path", "custom_icon_path"):
         if key in data:
             value = str(data[key] or "").strip()
@@ -437,8 +481,13 @@ def api_all_greetings():
 def api_search_parse():
     query = request.args.get("q", "")
     engine = request.args.get("engine", "google")
-    result = parse_query(query, engine)
-    return jsonify(result)
+
+    # `navigate: false` tells the client the query is a real URL and has to be
+    # opened as-is, never searched for. The ordering (conversion → calculator →
+    # URL → colour → search) lives in search_engine.parse_query only.
+    payload = dict(parse_query(query, engine))
+    payload["navigate"] = not is_url(query)
+    return jsonify(payload)
 
 
 @app.route("/api/search/engines")
@@ -554,7 +603,7 @@ def api_add_shortcut():
 
     title = fields.get("title") or ""
     if not title:
-        title = urlparse(url).netloc.replace("www.", "")
+        title = hostname_title(url)
 
     conn = get_db()
     now = time.time()
@@ -594,6 +643,13 @@ def api_update_shortcut(sid):
     if conn.execute("SELECT 1 FROM shortcuts WHERE id = ?", (sid,)).fetchone() is None:
         conn.close()
         return api_error("Shortcut not found", 404)
+
+    if updates.get("title") == "":
+        # Clearing the title must not leave an unnamed tile: fall back to the
+        # host of the (new or current) URL.
+        current = conn.execute("SELECT url FROM shortcuts WHERE id = ?", (sid,)).fetchone()
+        fallback_url = updates.get("url") or (current["url"] if current else "")
+        updates["title"] = hostname_title(fallback_url) if fallback_url else ""
 
     if updates:
         fields = [f"{key} = ?" for key in updates]
@@ -636,7 +692,7 @@ def api_upload_shortcut_icon():
     if not verify_image(f, ALLOWED_ICON_EXTENSIONS):
         return jsonify({"error": "Invalid image file"}), 400
 
-    filename = f"{uuid.uuid4().hex[:12]}_{secure_filename(f.filename)}"
+    filename = f"{uuid.uuid4().hex[:12]}_{safe_upload_name(f.filename, 'icon.png')}"
     save_path = os.path.join(ICONS_DIR, filename)
     f.save(save_path)
     return jsonify({"path": f"icons/{filename}"})
@@ -704,7 +760,7 @@ def api_import_shortcuts():
     with ThreadPoolExecutor(max_workers=8) as pool:
         icons = list(pool.map(lambda s: get_favicon(s["url"]), valid))
 
-    for s, icon_path in zip(valid, icons):
+    for s, icon_path in zip(valid, icons, strict=True):
         conn.execute(
             """INSERT INTO shortcuts (title, url, icon_path, group_name, position, clicks, created_at, updated_at)
                VALUES (?, ?, ?, ?, ?, 0, ?, ?)""",
@@ -737,7 +793,7 @@ def api_upload_background():
         return jsonify({"error": "Invalid image file"}), 400
 
     original = f.filename
-    filename = f"{uuid.uuid4().hex[:12]}_{secure_filename(original)}"
+    filename = f"{uuid.uuid4().hex[:12]}_{safe_upload_name(original, 'image.jpg')}"
     save_path = os.path.join(BACKGROUNDS_DIR, filename)
     f.save(save_path)
 
@@ -816,7 +872,9 @@ def api_save_notes():
 
     conn = get_db()
     conn.execute(
-        "UPDATE notes SET content = ?, updated_at = ? WHERE id = 1",
+        "INSERT INTO notes (id, content, updated_at) VALUES (1, ?, ?) "
+        "ON CONFLICT(id) DO UPDATE SET content = excluded.content, "
+        "updated_at = excluded.updated_at",
         (content, time.time())
     )
     conn.commit()
@@ -846,6 +904,11 @@ def api_add_countdown():
         return api_error("title required", 400)
     if not target_date:
         return api_error("target_date required", 400)
+    # Anything else renders as "Invalid Date" in the widget, or as NaN days
+    try:
+        datetime.date.fromisoformat(target_date[:10])
+    except ValueError:
+        return api_error("target_date must be an ISO date (YYYY-MM-DD)", 400)
 
     conn = get_db()
     c = conn.execute(
@@ -927,7 +990,13 @@ def api_weather():
     units = request.args.get("units", "celsius")
 
     if lat is None or lon is None:
-        return jsonify({"error": "lat and lon required"}), 400
+        return api_error("lat and lon required", 400)
+    # Out-of-range coordinates are a client error, not "providers are down"
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        return api_error("coordinates out of range", 400)
+
+    if units not in ("celsius", "fahrenheit"):
+        units = "celsius"
 
     data = get_weather(lat, lon, units)
     if data:
@@ -951,7 +1020,9 @@ def api_reverse_geocode():
     lat = request.args.get("lat", type=float)
     lon = request.args.get("lon", type=float)
     if lat is None or lon is None:
-        return jsonify({"error": "lat and lon required"}), 400
+        return api_error("lat and lon required", 400)
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        return api_error("coordinates out of range", 400)
     result = reverse_geocode(lat, lon)
     if result:
         return jsonify(result)
@@ -971,11 +1042,11 @@ def api_install_font():
         return jsonify({"error": "No file"}), 400
 
     f = request.files["file"]
-    filename = secure_filename(f.filename)
-    if not filename.endswith((".woff2", ".woff", ".ttf", ".otf")):
+    # Extension is only a first filter — magic bytes below are the real check
+    original_ext = os.path.splitext(f.filename or "")[1].lower()
+    if original_ext not in (".woff2", ".woff", ".ttf", ".otf"):
         return api_error("Invalid font format", 400)
 
-    # Extension alone proves nothing: check the real font signature
     data = f.read()
     if len(data) > MAX_FONT_BYTES:
         return api_error("Font file too large", 413)
@@ -983,12 +1054,19 @@ def api_install_font():
     if fmt is None:
         return api_error("File is not a valid font", 400)
 
-    filename = os.path.splitext(filename)[0][:80] + "." + fmt
+    # "Мой Шрифт.woff2" must keep a readable name: secure_filename() alone
+    # turned it into "woff2" and the whole upload into "woff2.woff2".
+    stem = os.path.splitext(f.filename or "font")[0]
+    stem = FONT_NAME_RE.sub("", stem).strip()[:80] or "font"
+    filename = f"{stem}.{fmt}"
     save_path = os.path.join(CUSTOM_FONTS_DIR, filename)
-    with open(save_path, "wb") as out:
-        out.write(data)
+    try:
+        with open(save_path, "wb") as out:
+            out.write(data)
+    except OSError as exc:
+        return api_error(f"Could not save font: {exc.strerror}", 500)
 
-    name = os.path.splitext(filename)[0]
+    name = stem
 
     conn = get_db()
     conn.execute(

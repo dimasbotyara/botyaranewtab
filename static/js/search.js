@@ -93,15 +93,17 @@ const Search = {
         }
 
         try {
+            // One parser, server-side: the same query that previews here is
+            // the one Enter navigates with.
             const resp = await fetch(`/api/search/parse?q=${encodeURIComponent(q)}&engine=${App.settings.search_engine || 'google'}`);
             const result = await resp.json();
 
             if (result.type === 'calculator' && App.settings.search_calculator) {
-                this.showPreview(`<div class="preview-calc"><span class="preview-expr">${esc(result.expression)}</span> = <span class="preview-result">${esc(result.result)}</span></div>`);
+                this.showPreview(`<div class="preview-calc"><span class="preview-expr">${esc(result.expression)}</span><span class="preview-eq">=</span><span class="preview-result">${esc(result.result)}</span></div>`);
             } else if (result.type === 'color' && App.settings.search_color_preview) {
                 this.showPreview(`<div class="preview-color"><div class="color-swatch" data-bg="${safeColor(result.color)}"></div><span>${esc(result.color)}</span></div>`);
             } else if (result.type === 'conversion' && App.settings.search_unit_converter) {
-                this.showPreview(`<div class="preview-conv">${esc(result.value)} ${esc(result.from_unit)} = <strong>${esc(result.result)} ${esc(result.to_unit)}</strong></div>`);
+                this.showPreview(this.renderConversion(result));
             } else {
                 this.hidePreview();
             }
@@ -124,6 +126,32 @@ const Search = {
         } else {
             this.hideAutocomplete();
         }
+    },
+
+    /**
+     * Conversion preview: the result big and readable, the category and the
+     * unit rate underneath (a temperature offset has no meaningful rate, so
+     * the server sends rate=null for it).
+     */
+    renderConversion(r) {
+        const category = I18n.t(`unit_${r.category}`, r.category || '');
+        const rate = r.rate && r.rate !== '1'
+            ? `<span class="preview-rate">1 ${esc(r.from_unit)} = ${esc(r.rate)} ${esc(r.to_unit)}</span>`
+            : '';
+        return `
+            <div class="preview-conv">
+                <div class="preview-conv-main">
+                    <span class="preview-value">${esc(r.value)}</span>
+                    <span class="preview-unit">${esc(r.from_unit)}</span>
+                    <span class="preview-eq">=</span>
+                    <span class="preview-result">${esc(r.result)}</span>
+                    <span class="preview-unit-accent">${esc(r.to_unit)}</span>
+                </div>
+                <div class="preview-conv-meta">
+                    <span class="preview-tag">${esc(category)}</span>
+                    ${rate}
+                </div>
+            </div>`;
     },
 
     async submit() {
@@ -150,7 +178,11 @@ const Search = {
                 return;
             }
 
-            if (result.type === 'redirect' || result.type === 'calculator' || result.type === 'color' || result.type === 'conversion') {
+            if (result.navigate === false) {
+                // The query is a real URL: open it, not a search for it
+                if (result.url) window.location.href = result.url;
+            } else if (result.type === 'redirect' || result.type === 'calculator' ||
+                       result.type === 'color' || result.type === 'conversion') {
                 window.location.href = result.search_url || result.url;
             }
 

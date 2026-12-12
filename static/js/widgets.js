@@ -2,6 +2,7 @@
 const Widgets = {
     clockInterval: null,
     notesSaveTimer: null,
+    notesLoaded: false,
     weatherCache: null,
     weatherLastFetch: 0,
     weatherFetchInFlight: false,
@@ -262,11 +263,22 @@ const Widgets = {
         const textarea = document.getElementById('notes-textarea');
         if (!textarea) return;
 
-        try {
-            const resp = await fetch('/api/notes');
-            const data = await resp.json();
-            textarea.value = data.content || '';
-        } catch (e) {}
+        // App.applySettings() calls update() on every settings change — and
+        // the sync poll runs every 2 s. Re-fetching and assigning value here
+        // would wipe whatever the user is typing (and throw the caret to the
+        // end). Load the note once per page load instead.
+        if (!this.notesLoaded) {
+            this.notesLoaded = true;
+            try {
+                const resp = await fetch('/api/notes');
+                const data = await resp.json();
+                if (document.activeElement !== textarea) {
+                    textarea.value = data.content || '';
+                }
+            } catch (e) {
+                this.notesLoaded = false;   // retry on the next update()
+            }
+        }
 
         textarea.removeEventListener('input', this._noteHandler);
         this._noteHandler = () => {

@@ -13,7 +13,7 @@
 ![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
-![Version](https://img.shields.io/badge/version-0.2.2-ffc857.svg)
+![Version](https://img.shields.io/badge/version-0.3.0-ffc857.svg)
 ![Type](https://img.shields.io/badge/type-Local--First-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-purple.svg)
 ![Flask](https://img.shields.io/badge/flask-3.1-000000?logo=flask&logoColor=white)
@@ -87,7 +87,10 @@
 ### 🔍 Умный поиск
 - **Bang-команды** — `!g` Google, `!yt` YouTube, `!w` Википедия, `!gh` GitHub, `!r` Reddit, `!maps`, `!img`, `!translate` и другие
 - **Калькулятор прямо в строке** — набери `2+2` или `sqrt(16)` и увидишь ответ
-- **Конвертер единиц** — `10 км в мили`, `100 ф в ц`, `5 гб в мб`
+- **Конвертер единиц** — 13 категорий, единицы на английском *и* на русском:
+  `10 км в мили`, `100 °F в °C`, `3 гб в мб`, `2 ч в мин`, `1 атм в пси`,
+  `1 ккал в кдж`, `5 fl oz to ml`, `180 градусов в радианы`.
+  Понимает префиксы (`convert`, `перевести`, `сколько`) и стрелки (`5 км -> мили`).
 - **Превью цвета** — введи `#cba6f7` и увидишь квадратик
 - **Автодополнение** — подсказки из твоей же истории поиска
 - **Определение URL** — напиши `github.com` и оно просто откроется
@@ -534,7 +537,8 @@ botyaranewtab/
 ├── database.py             # Слой SQLite + миграции
 ├── utils.py                # Бэкапы, сканирование шрифтов
 ├── weather.py              # Цепочка провайдеров: Open-Meteo → met.no → wttr.in
-├── search_engine.py        # Bang-команды, калькулятор, конвертер
+├── search_engine.py        # Bang-команды, калькулятор, поиск
+├── unit_converter.py       # Конвертер единиц: таблицы, псевдонимы, форматирование
 ├── greetings.py            # 50+ приветствий по времени / языку
 ├── translations.py         # Строки i18n (en, ru)
 ├── favicon_parser.py       # Загрузка favicon + кэш

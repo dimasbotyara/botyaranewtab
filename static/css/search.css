@@ -95,8 +95,7 @@
 }
 
 .preview-calc,
-.preview-color,
-.preview-conv {
+.preview-color {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -106,6 +105,62 @@
     color: var(--accent);
     font-weight: 700;
     font-size: 1.1rem;
+}
+
+/* ─── Unit conversion preview ───────────────────────────────────────────── */
+
+.preview-conv {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.preview-conv-main {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 1.15rem;
+}
+
+.preview-value,
+.preview-unit {
+    color: var(--text-secondary);
+}
+
+.preview-unit,
+.preview-unit-accent {
+    font-size: 0.95rem;
+}
+
+.preview-eq {
+    color: var(--text-muted);
+}
+
+.preview-unit-accent {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.preview-conv-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.preview-tag {
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    background: rgba(var(--accent-rgb), 0.12);
+}
+
+.preview-rate {
+    font-variant-numeric: tabular-nums;
 }
 
 .color-swatch {

@@ -233,6 +233,9 @@ const Shortcuts = {
         if (editId) {
             const sc = this.data.find(s => s.id === editId);
             if (sc) {
+                // Show the icon this shortcut already has; a fresh upload in
+                // this session overrides it (see saveFromModal)
+                this.customIconPath = sc.custom_icon_path || null;
                 document.getElementById('shortcut-edit-url').value = sc.url;
                 document.getElementById('shortcut-edit-title').value = sc.title;
                 document.getElementById('shortcut-edit-group').value = sc.group_name || '';
@@ -287,7 +290,7 @@ const Shortcuts = {
                     body: JSON.stringify(body)
                 });
             }
-            Toast.success(I18n.t('toast_shortcut_added'));
+            Toast.success(I18n.t(this.editingId ? 'toast_shortcut_saved' : 'toast_shortcut_added'));
             this.closeModal();
             this.load();
         } catch (e) {
