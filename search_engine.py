@@ -7,6 +7,8 @@ import operator
 import re
 from urllib.parse import quote_plus, urlparse
 
+from unit_converter import convert_units
+
 SEARCH_ENGINES = {
     "google": "https://www.google.com/search?q={}",
     "yandex": "https://yandex.ru/search/?text={}",
@@ -39,24 +41,7 @@ SPECIAL_COMMANDS = {
     "!zen": "__zen__",
 }
 
-UNIT_CONVERSIONS = {
-    ("km", "miles"): lambda x: x * 0.621371,
-    ("miles", "km"): lambda x: x * 1.60934,
-    ("kg", "lbs"): lambda x: x * 2.20462,
-    ("lbs", "kg"): lambda x: x * 0.453592,
-    ("cm", "inches"): lambda x: x * 0.393701,
-    ("inches", "cm"): lambda x: x * 2.54,
-    ("m", "ft"): lambda x: x * 3.28084,
-    ("ft", "m"): lambda x: x * 0.3048,
-    ("c", "f"): lambda x: x * 9 / 5 + 32,
-    ("f", "c"): lambda x: (x - 32) * 5 / 9,
-    ("l", "gal"): lambda x: x * 0.264172,
-    ("gal", "l"): lambda x: x * 3.78541,
-    ("gb", "mb"): lambda x: x * 1024,
-    ("mb", "gb"): lambda x: x / 1024,
-    ("tb", "gb"): lambda x: x * 1024,
-    ("gb", "tb"): lambda x: x / 1024,
-}
+MAX_QUERY_LEN = 500
 
 # ─── Calculator limits ──────────────────────────────────
 # Without these a query such as "9**9**9**9" pins a CPU core (and, with
@@ -111,7 +96,9 @@ def parse_query(query: str, default_engine: str = "google"):
         if lower == cmd:
             return {"type": "command", "action": action}
 
-    if "dimasbotyara" in lower:
+    # Exact word only: a URL such as github.com/dimasbotyara/… must open the
+    # repo, not the easter egg (that used to win over URL detection).
+    if "dimasbotyara" in lower.split() and not is_url(query):
         return {"type": "easter_egg"}
 
     parts = query.split(None, 1)
@@ -123,7 +110,17 @@ def parse_query(query: str, default_engine: str = "google"):
             return {"type": "redirect", "url": url}
         return {"type": "empty"}
 
-    # Calculator first: "1.5" and "2.0" are numbers, not domains.
+    # Unit conversion first: "5 m to ft" is not a URL either, and it must not
+    # be swallowed by the calculator.
+    conversion = try_convert_units(query)
+    if conversion:
+        return {
+            "type": "conversion",
+            **conversion,
+            "search_url": search_url(query, default_engine),
+        }
+
+    # Calculator next: "1.5" and "2.0" are numbers, not domains.
     calc_result = try_calculate(query)
     if calc_result is not None:
         return {
@@ -142,14 +139,6 @@ def parse_query(query: str, default_engine: str = "google"):
         return {
             "type": "color",
             "color": color,
-            "search_url": search_url(query, default_engine),
-        }
-
-    conversion = try_convert_units(query)
-    if conversion:
-        return {
-            "type": "conversion",
-            **conversion,
             "search_url": search_url(query, default_engine),
         }
 
@@ -286,31 +275,19 @@ def try_parse_color(text: str) -> str | None:
 
 
 def try_convert_units(text: str) -> dict | None:
-    pattern = re.compile(
-        r'^([\d.]+)\s*(\w+)\s+(?:to|в|in)\s+(\w+)$',
-        re.IGNORECASE
-    )
-    match = pattern.match(text.strip())
-    if not match:
+    """Unit conversion preview (see unit_converter.py for the unit tables)."""
+    conversion = convert_units(text)
+    if not conversion:
         return None
-
-    try:
-        value = float(match.group(1))
-    except ValueError:
-        return None
-    from_unit = match.group(2).lower()
-    to_unit = match.group(3).lower()
-
-    key = (from_unit, to_unit)
-    if key in UNIT_CONVERSIONS:
-        result = UNIT_CONVERSIONS[key](value)
-        return {
-            "value": value,
-            "from_unit": from_unit,
-            "to_unit": to_unit,
-            "result": f"{result:.4g}",
-        }
-    return None
+    return {
+        "value": conversion["value"],
+        "from_unit": conversion["from_unit"],
+        "to_unit": conversion["to_unit"],
+        "result": conversion["result"],
+        "rate": conversion["rate"],
+        "category": conversion["category"],
+        "formatted": conversion["formatted"],
+    }
 
 
 def get_engines_list():

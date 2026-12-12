@@ -13,7 +13,7 @@ No cloud. No telemetry. No accounts. Just you and your data.
 ![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
-![Version](https://img.shields.io/badge/version-0.2.2-ffc857.svg)
+![Version](https://img.shields.io/badge/version-0.3.0-ffc857.svg)
 ![Type](https://img.shields.io/badge/type-Local--First-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-purple.svg)
 ![Flask](https://img.shields.io/badge/flask-3.1-000000?logo=flask&logoColor=white)
@@ -87,7 +87,10 @@ Unlike other new tab extensions that lock you into their design, their servers, 
 ### 🔍 Smart Search
 - **Bang commands** — `!g` Google, `!yt` YouTube, `!w` Wikipedia, `!gh` GitHub, `!r` Reddit, `!maps`, `!img`, `!translate` and more
 - **Inline calculator** — type `2+2` or `sqrt(16)` right in the search bar
-- **Unit converter** — `10 km to miles`, `100 f to c`, `5 gb to mb`
+- **Unit converter** — 13 categories, English *and* Russian units:
+  `10 km to miles`, `5 км в мили`, `100 °F в °C`, `3 gb to mb`, `2 h to min`,
+  `1 atm to psi`, `1 kcal to kj`, `5 fl oz to ml`, `180 deg to rad`.
+  Prefixes (`convert`, `перевести`, `сколько`) and arrows (`5 km -> mi`) work too.
 - **Color preview** — type `#cba6f7` and see a swatch instantly
 - **Autocomplete** — suggests from your own search history
 - **Smart URL detection** — type `github.com` and it just works
@@ -528,7 +531,8 @@ botyaranewtab/
 ├── database.py             # SQLite layer + migrations
 ├── utils.py                # Backups, font scanning
 ├── weather.py              # Open-Meteo → met.no → wttr.in weather chain
-├── search_engine.py        # Bang commands, calculator, unit converter
+├── search_engine.py        # Bang commands, calculator, query parsing
+├── unit_converter.py       # Unit tables, aliases, number formatting
 ├── greetings.py            # 50+ greetings per time / language
 ├── translations.py         # i18n strings (en, ru)
 ├── favicon_parser.py       # Favicon fetcher + cache

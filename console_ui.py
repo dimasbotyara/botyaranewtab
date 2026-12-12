@@ -61,7 +61,7 @@ def gradient_text(text: str, stops: list[str], bold: bool = True) -> Text:
         seg = min(int(position), segments - 1)
         local = position - seg
         start, end = rgb_stops[seg], rgb_stops[seg + 1]
-        color = _rgb_to_hex(tuple(s + (e - s) * local for s, e in zip(start, end)))
+        color = _rgb_to_hex(tuple(s + (e - s) * local for s, e in zip(start, end, strict=False)))
         out.append(char, style=("bold " if bold else "") + color)
 
     return out

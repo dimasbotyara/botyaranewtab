@@ -1,7 +1,7 @@
 /* Service Worker for Offline New Tab */
 // Bump this when static assets change: assets are served stale-while-revalidate,
 // so a new version tag is what guarantees the updated files win.
-const CACHE_NAME = 'botyaranewtab-v5';
+const CACHE_NAME = 'botyaranewtab-v6';
 const STATIC_ASSETS = [
     '/',
     '/manifest.json',
@@ -54,8 +54,28 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
     const request = event.request;
 
-    // Only GET requests are cacheable; never cache API responses
-    if (request.method !== 'GET' || request.url.includes('/api/') || request.url.includes('/sw.js')) {
+    // Only GET requests are cacheable; never cache API responses.
+    // A cache-first rule for "/" would otherwise serve a stale page whose
+    // links point at scripts the new build no longer has.
+    if (request.method !== 'GET'
+        || request.url.includes('/api/')
+        || request.url.includes('/sw.js')
+        || request.url.includes('/static/fonts/Custom/')) {
+        return;
+    }
+
+    // The shell (HTML) is network-first: a stale tab served from cache is what
+    // makes "why is my new setting not there?" bug reports.
+    if (request.mode === 'navigate' || request.url.endsWith('/')) {
+        event.respondWith(
+            fetch(request).then((response) => {
+                if (response && response.ok) {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+                }
+                return response;
+            }).catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
+        );
         return;
     }
 

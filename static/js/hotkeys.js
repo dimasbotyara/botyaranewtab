@@ -20,6 +20,9 @@ const Hotkeys = {
                 this.eggSequence = '';
                 Confetti.fire(5000);
                 Toast.success(I18n.t('easter_egg_triggered'));
+                // Keep the search field in sync with what was actually typed:
+                // otherwise Enter on "dimasbotyara" would trigger it again
+                Search.clear();
             }
         }
 

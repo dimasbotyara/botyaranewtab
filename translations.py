@@ -183,6 +183,7 @@ TRANSLATIONS = {
         "search_calculator": "Inline calculator",
         "search_color_preview": "Color preview (#hex)",
         "search_unit_converter": "Unit converter",
+        "search_unit_converter_help": "Try “5 km to miles”, “100 f to c”, “3 gb to mb” or “10 км в мили”",
         "search_clear_history": "Clear search history",
         "search_history_cleared": "Search history cleared",
         "search_bangs_help": "Prefixes: !g Google, !y Yandex, !d DuckDuckGo, !yt YouTube, !w Wikipedia, !gh GitHub, !r Reddit",
@@ -247,6 +248,7 @@ TRANSLATIONS = {
         "toast_theme_applied": "Theme applied",
         "toast_auto_theme_off": "Auto theme off",
         "toast_shortcut_added": "Shortcut added",
+        "toast_shortcut_saved": "Shortcut saved",
         "toast_shortcut_deleted": "Shortcut deleted",
         "toast_bg_uploaded": "Background uploaded",
         "toast_bg_deleted": "Background deleted",
@@ -262,6 +264,21 @@ TRANSLATIONS = {
 
         # Easter egg
         "easter_egg_triggered": "🎉 You found the secret! Hello, dimasbotyara!",
+
+        # Unit converter categories
+        "unit_length": "Length",
+        "unit_mass": "Mass",
+        "unit_area": "Area",
+        "unit_volume": "Volume",
+        "unit_speed": "Speed",
+        "unit_time": "Time",
+        "unit_data": "Data",
+        "unit_pressure": "Pressure",
+        "unit_energy": "Energy",
+        "unit_power": "Power",
+        "unit_angle": "Angle",
+        "unit_force": "Force",
+        "unit_temperature": "Temperature",
 
         # Misc
         "today": "Today",
@@ -325,8 +342,6 @@ TRANSLATIONS = {
         "theme": "Тема",
         "accent_color": "Акцентный цвет",
         "auto_theme": "Авто-тема (светлая днём, тёмная ночью)",
-        "auto_theme_light": "Светлая тема",
-        "auto_theme_dark": "Тёмная тема",
         "font_family": "Шрифт",
         "font_size": "Размер шрифта",
         "font_size_global": "Глобальный",
@@ -450,6 +465,7 @@ TRANSLATIONS = {
         "search_calculator": "Калькулятор в строке",
         "search_color_preview": "Превью цвета (#hex)",
         "search_unit_converter": "Конвертер единиц",
+        "search_unit_converter_help": "Например: «5 км в мили», «100 f to c», «3 гб в мб»",
         "search_clear_history": "Очистить историю",
         "search_history_cleared": "История очищена",
         "search_bangs_help": "Префиксы: !g Google, !y Яндекс, !d DuckDuckGo, !yt YouTube, !w Вики, !gh GitHub, !r Reddit",
@@ -507,6 +523,7 @@ TRANSLATIONS = {
         "toast_theme_applied": "Тема применена",
         "toast_auto_theme_off": "Авто-тема выключена",
         "toast_shortcut_added": "Ссылка добавлена",
+        "toast_shortcut_saved": "Ссылка сохранена",
         "toast_shortcut_deleted": "Ссылка удалена",
         "toast_bg_uploaded": "Фон загружен",
         "toast_bg_deleted": "Фон удалён",
@@ -521,6 +538,21 @@ TRANSLATIONS = {
         "toast_confetti": "🎉 Вечеринка!",
 
         "easter_egg_triggered": "🎉 Ты нашёл секрет! Привет, dimasbotyara!",
+
+        # Конвертер единиц
+        "unit_length": "Длина",
+        "unit_mass": "Масса",
+        "unit_area": "Площадь",
+        "unit_volume": "Объём",
+        "unit_speed": "Скорость",
+        "unit_time": "Время",
+        "unit_data": "Данные",
+        "unit_pressure": "Давление",
+        "unit_energy": "Энергия",
+        "unit_power": "Мощность",
+        "unit_angle": "Угол",
+        "unit_force": "Сила",
+        "unit_temperature": "Температура",
 
         "today": "Сегодня",
         "tomorrow": "Завтра",

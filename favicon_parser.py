@@ -198,7 +198,14 @@ def _find_best_icon(soup: BeautifulSoup, base_url: str) -> str | None:
 
     # Look for various link tags
     for rel in ["apple-touch-icon", "icon", "shortcut icon"]:
-        links = soup.find_all("link", rel=lambda r: r and rel in (r if isinstance(r, str) else " ".join(r)).lower())
+        # `rel` is bound as a default argument: a late-binding closure would
+        # match the *last* rel value for every pass.
+        links = soup.find_all(
+            "link",
+            rel=lambda r, wanted=rel: bool(r) and wanted in (
+                r if isinstance(r, str) else " ".join(r)
+            ).lower(),
+        )
         for link in links:
             href = link.get("href")
             if href:
