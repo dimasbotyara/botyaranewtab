@@ -164,3 +164,49 @@ def test_long_queries_are_rejected_quickly():
 def test_math_module_is_finite_checked():
     result = convert_units("1e308 ly to km")
     assert result is None or math.isfinite(result["result_number"])
+
+
+# ─── 0.3.1: "слипшиеся" единицы и стрелка ">" ─────────────────────────────
+
+@pytest.mark.parametrize("query", [
+    "100 мб в гб",
+    "100мб в гб",
+    "100мб>гб",
+    "100 мб>гб",
+    "100мб > гб",
+    "100мб→гб",
+    "100 mb>gb",
+    "100MB>GB",
+])
+def test_glued_units_and_arrow_forms(query):
+    result = convert_units(query)
+    assert result is not None, query
+    assert result["result_number"] == pytest.approx(100 / 1024)
+    assert result["formatted"] == "100 MB = 0.0976562 GB"
+
+
+@pytest.mark.parametrize("query, expected", [
+    ("1 гб>мб", "1 GB = 1024 MB"),
+    ("0,5 тб>гб", "0.5 TB = 512 GB"),
+    ("5км>мили", "5 km = 3.10686 mi"),
+    ("5 km->miles", "5 km = 3.10686 mi"),
+    ("5км->мили", "5 km = 3.10686 mi"),
+    ("250мл>л", "250 mL = 0.25 L"),
+])
+def test_arrow_conversions_keep_working_with_glued_units(query, expected):
+    assert convert_units(query)["formatted"] == expected
+
+
+@pytest.mark.parametrize("query", [
+    "5 cats: dogs",       # punctuation in the "units" is not a conversion
+    "5 a`b to c",
+    "5 m to `x`",
+    "100мб>>гб",          # two arrows is a typo, not a conversion
+])
+def test_punctuation_junk_is_not_a_conversion(query):
+    assert convert_units(query) is None
+
+
+def test_plain_greater_than_does_not_break_the_calculator_queries():
+    """"5>3" is a comparison, not a conversion — no unit, no answer."""
+    assert convert_units("5>3") is None

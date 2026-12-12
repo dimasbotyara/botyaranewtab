@@ -13,7 +13,7 @@ No cloud. No telemetry. No accounts. Just you and your data.
 ![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
-![Version](https://img.shields.io/badge/version-0.3.0-ffc857.svg)
+![Version](https://img.shields.io/badge/version-0.3.1-ffc857.svg)
 ![Type](https://img.shields.io/badge/type-Local--First-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-purple.svg)
 ![Flask](https://img.shields.io/badge/flask-3.1-000000?logo=flask&logoColor=white)
@@ -85,7 +85,13 @@ Unlike other new tab extensions that lock you into their design, their servers, 
 - **Adaptive color** — extracts the dominant color from your wallpaper and applies it as accent
 
 ### 🔍 Smart Search
-- **Bang commands** — `!g` Google, `!yt` YouTube, `!w` Wikipedia, `!gh` GitHub, `!r` Reddit, `!maps`, `!img`, `!translate` and more
+- **Bang commands** — 68 services and 40 aliases: `!g` Google, `!b` Bing, `!br` Brave,
+  `!yt` YouTube, `!w` Wikipedia, `!gh` GitHub, `!so` Stack Overflow, `!mdn`, `!npm`,
+  `!pypi`, `!spotify`, `!imdb`, `!kp` Кинопоиск, `!amazon`, `!ozon`, `!wb`, `!avito`,
+  `!maps`, `!osm`, `!img`, `!weather`, `!translate`, `!deepl`, `!habr`, `!vk`, `!hh`
+  and more. Type `!` alone to browse the whole list right in the search bar.
+- **Easter egg** — type `dimasbotyara` and press Enter twice: the first Enter
+  throws confetti, the second one searches for it in your current engine
 - **Inline calculator** — type `2+2` or `sqrt(16)` right in the search bar
 - **Unit converter** — 13 categories, English *and* Russian units:
   `10 km to miles`, `5 км в мили`, `100 °F в °C`, `3 gb to mb`, `2 h to min`,
@@ -432,19 +438,34 @@ Appearance → **Custom CSS** field. Anything you put there gets injected as a `
 
 ### Bang commands
 
-Edit `search_engine.py` → `BANG_COMMANDS` dict:
+68 services out of the box — type `!` alone in the search bar to browse them
+right there, or `!y` to filter. Aliases work like the canonical bang
+(`!wiki` === `!w`).
+
+| Group | Bangs |
+|---|---|
+| Web search | `!g` Google · `!y` Yandex · `!d` DuckDuckGo · `!b` Bing · `!br` Brave · `!sp` Startpage · `!eco` Ecosia · `!sx` SearXNG |
+| Knowledge | `!w` Wikipedia · `!wr` Википедия · `!wt` Wiktionary · `!arxiv` · `!scholar` · `!books` · `!cve` · `!wa` Wolfram Alpha |
+| Dev | `!gh` GitHub · `!gl` GitLab · `!so` Stack Overflow · `!npm` · `!pypi` · `!crates` · `!nuget` · `!mvn` · `!docker` · `!aur` · `!mdn` · `!docs` · `!caniuse` · `!hn` · `!ph` |
+| Media | `!yt` YouTube · `!ytm` YT Music · `!tw` X · `!tg` Telegram · `!spotify` · `!sc` SoundCloud · `!lastfm` · `!genius` · `!netflix` · `!twitch` · `!imdb` · `!kp` Кинопоиск · `!steam` |
+| Maps & images | `!maps` · `!ymaps` · `!osm` · `!img` · `!yimg` · `!unsplash` · `!weather` |
+| Shopping & jobs | `!amazon` · `!ebay` · `!ali` · `!ozon` · `!wb` Wildberries · `!avito` · `!ymarket` · `!hh` |
+| Russian | `!vk` · `!habr` · `!pikabu` · `!dtf` |
+| Tools | `!translate` · `!deepl` · `!ytr` · `!regex` · `!ip` |
+
+Adding your own is one line in `search_engine.py` → `BANG_TABLE`:
 
 ```python
-BANG_COMMANDS = {
-    "!g": "https://www.google.com/search?q={}",
-    "!yt": "https://www.youtube.com/results?search_query={}",
-    # Add your own:
-    "!so": "https://stackoverflow.com/search?q={}",
-    "!np": "https://www.npmjs.com/search?q={}",
-}
+BANG_TABLE = (
+    # bang, url template, name, group, aliases
+    ("!g", "https://www.google.com/search?q={}", "Google", "web", ("!google",)),
+    # … add yours here:
+    ("!np", "https://www.npmjs.com/search?q={}", "npm", "dev", ("!npmjs",)),
+)
 ```
 
-Restart the server, and they work.
+Restart the server, and it works. With **Settings → Search → Bang commands**
+switched off, `!g cats` becomes an ordinary search for `!g cats`.
 
 ### Fonts
 

@@ -18,11 +18,11 @@ const Hotkeys = {
             }
             if (this.eggSequence.includes('dimasbotyara')) {
                 this.eggSequence = '';
+                // Typing the nickname with the field unfocused is only the
+                // confetti; it must not throw away whatever is in the search
+                // box (that used to clear the query the user had typed).
                 Confetti.fire(5000);
                 Toast.success(I18n.t('easter_egg_triggered'));
-                // Keep the search field in sync with what was actually typed:
-                // otherwise Enter on "dimasbotyara" would trigger it again
-                Search.clear();
             }
         }
 

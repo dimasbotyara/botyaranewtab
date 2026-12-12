@@ -186,7 +186,10 @@ TRANSLATIONS = {
         "search_unit_converter_help": "Try “5 km to miles”, “100 f to c”, “3 gb to mb” or “10 км в мили”",
         "search_clear_history": "Clear search history",
         "search_history_cleared": "Search history cleared",
-        "search_bangs_help": "Prefixes: !g Google, !y Yandex, !d DuckDuckGo, !yt YouTube, !w Wikipedia, !gh GitHub, !r Reddit",
+        "search_bangs_help": "60+ services — !g Google, !yt YouTube, !w Wikipedia, !gh GitHub, !so Stack Overflow, !amazon, !ozon, !maps… Type ! alone to see them all",
+        "bang_title": "Bang commands",
+        "bang_none": "No service with that prefix",
+        "bang_hint": "Enter — search the current engine",
 
         # Sounds
         "sounds": "Sounds",
@@ -264,6 +267,7 @@ TRANSLATIONS = {
 
         # Easter egg
         "easter_egg_triggered": "🎉 You found the secret! Hello, dimasbotyara!",
+        "easter_egg_hint": "Press Enter again to actually search for it 😉",
 
         # Unit converter categories
         "unit_length": "Length",
@@ -468,7 +472,10 @@ TRANSLATIONS = {
         "search_unit_converter_help": "Например: «5 км в мили», «100 f to c», «3 гб в мб»",
         "search_clear_history": "Очистить историю",
         "search_history_cleared": "История очищена",
-        "search_bangs_help": "Префиксы: !g Google, !y Яндекс, !d DuckDuckGo, !yt YouTube, !w Вики, !gh GitHub, !r Reddit",
+        "search_bangs_help": "60+ сервисов — !g Google, !yt YouTube, !w Википедия, !gh GitHub, !so Stack Overflow, !amazon, !ozon, !maps… Введи просто «!», чтобы увидеть все",
+        "bang_title": "Bang-команды",
+        "bang_none": "Сервиса с таким префиксом нет",
+        "bang_hint": "Enter — поиск в текущем поисковике",
 
         "sounds": "Звуки",
         "sound_enabled": "Включить звуки",
@@ -538,6 +545,7 @@ TRANSLATIONS = {
         "toast_confetti": "🎉 Вечеринка!",
 
         "easter_egg_triggered": "🎉 Ты нашёл секрет! Привет, dimasbotyara!",
+        "easter_egg_hint": "Нажми Enter ещё раз, чтобы реально найти 😉",
 
         # Конвертер единиц
         "unit_length": "Длина",

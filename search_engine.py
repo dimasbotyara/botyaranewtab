@@ -15,22 +15,118 @@ SEARCH_ENGINES = {
     "duckduckgo": "https://duckduckgo.com/?q={}",
 }
 
-BANG_COMMANDS = {
-    "!g": "https://www.google.com/search?q={}",
-    "!y": "https://yandex.ru/search/?text={}",
-    "!d": "https://duckduckgo.com/?q={}",
-    "!yt": "https://www.youtube.com/results?search_query={}",
-    "!w": "https://en.wikipedia.org/w/index.php?search={}",
-    "!wr": "https://ru.wikipedia.org/w/index.php?search={}",
-    "!gh": "https://github.com/search?q={}",
-    "!r": "https://www.reddit.com/search/?q={}",
-    "!npm": "https://www.npmjs.com/search?q={}",
-    "!pypi": "https://pypi.org/search/?q={}",
-    "!so": "https://stackoverflow.com/search?q={}",
-    "!maps": "https://www.google.com/maps/search/{}",
-    "!img": "https://www.google.com/search?tbm=isch&q={}",
-    "!translate": "https://translate.google.com/?text={}",
-    "!tw": "https://twitter.com/search?q={}",
+# ─── Bang commands ──────────────────────────────────────
+# One tuple per service: (bang, url template, display name, group, aliases).
+# `{}` is the percent-encoded query. Adding a service is one line, and every
+# alias works exactly like the canonical bang.
+BANG_TABLE = (
+    # Web search
+    ("!g", "https://www.google.com/search?q={}", "Google", "web", ("!google",)),
+    ("!y", "https://yandex.ru/search/?text={}", "Yandex", "web", ("!ya", "!yandex")),
+    ("!d", "https://duckduckgo.com/?q={}", "DuckDuckGo", "web", ("!ddg",)),
+    ("!b", "https://www.bing.com/search?q={}", "Bing", "web", ("!bing",)),
+    ("!br", "https://search.brave.com/search?q={}", "Brave", "web", ("!brave",)),
+    ("!sp", "https://www.startpage.com/sp/search?query={}", "Startpage", "web", ()),
+    ("!eco", "https://www.ecosia.org/search?q={}", "Ecosia", "web", ("!ecosia",)),
+    ("!sx", "https://searx.be/search?q={}", "SearXNG", "web", ("!searx",)),
+
+    # Encyclopedias, science, books
+    ("!w", "https://en.wikipedia.org/w/index.php?search={}", "Wikipedia", "knowledge",
+     ("!wiki",)),
+    ("!wr", "https://ru.wikipedia.org/w/index.php?search={}", "Википедия", "knowledge",
+     ("!ruwiki",)),
+    ("!wt", "https://en.wiktionary.org/w/index.php?search={}", "Wiktionary", "knowledge",
+     ("!wiktionary",)),
+    ("!arxiv", "https://arxiv.org/search/?query={}&searchtype=all", "arXiv", "knowledge", ()),
+    ("!scholar", "https://scholar.google.com/scholar?q={}", "Google Scholar",
+     "knowledge", ("!science",)),
+    ("!books", "https://www.google.com/search?tbm=bks&q={}", "Google Books",
+     "knowledge", ()),
+    ("!cve", "https://nvd.nist.gov/vuln/search/results?query={}", "CVE / NVD",
+     "knowledge", ("!nvd",)),
+    ("!wa", "https://www.wolframalpha.com/input?i={}", "Wolfram Alpha", "knowledge",
+     ("!wolfram",)),
+
+    # Dev
+    ("!gh", "https://github.com/search?q={}", "GitHub", "dev", ("!github",)),
+    ("!gl", "https://gitlab.com/search?search={}", "GitLab", "dev", ("!gitlab",)),
+    ("!so", "https://stackoverflow.com/search?q={}", "Stack Overflow", "dev",
+     ("!stack", "!stackoverflow")),
+    ("!npm", "https://www.npmjs.com/search?q={}", "npm", "dev", ()),
+    ("!pypi", "https://pypi.org/search/?q={}", "PyPI", "dev", ()),
+    ("!crates", "https://crates.io/search?q={}", "crates.io", "dev", ("!cargo",)),
+    ("!nuget", "https://www.nuget.org/packages?q={}", "NuGet", "dev", ()),
+    ("!mvn", "https://search.maven.org/search?q={}", "Maven Central", "dev", ("!maven",)),
+    ("!docker", "https://hub.docker.com/search?q={}", "Docker Hub", "dev", ()),
+    ("!aur", "https://aur.archlinux.org/packages?K={}", "Arch AUR", "dev", ()),
+    ("!mdn", "https://developer.mozilla.org/en-US/search?q={}", "MDN", "dev", ()),
+    ("!docs", "https://devdocs.io/#q={}", "DevDocs", "dev", ("!devdocs",)),
+    ("!caniuse", "https://caniuse.com/?search={}", "Can I use", "dev", ()),
+    ("!hn", "https://hn.algolia.com/?q={}", "Hacker News", "dev", ("!news",)),
+    ("!ph", "https://www.producthunt.com/search?q={}", "Product Hunt", "dev", ()),
+
+    # Video, music, streaming
+    ("!yt", "https://www.youtube.com/results?search_query={}", "YouTube", "media",
+     ("!youtube",)),
+    ("!ytm", "https://music.youtube.com/search?q={}", "YouTube Music", "media", ()),
+    ("!tw", "https://x.com/search?q={}", "X (Twitter)", "media", ("!x", "!twitter")),
+    ("!tg", "https://t.me/s/{}", "Telegram", "media", ("!telegram",)),
+    ("!spotify", "https://open.spotify.com/search/{}", "Spotify", "media", ()),
+    ("!sc", "https://soundcloud.com/search?q={}", "SoundCloud", "media", ("!soundcloud",)),
+    ("!lastfm", "https://www.last.fm/search?q={}", "Last.fm", "media", ()),
+    ("!genius", "https://genius.com/search?q={}", "Genius (lyrics)", "media", ("!lyrics",)),
+    ("!netflix", "https://www.netflix.com/search?q={}", "Netflix", "media", ()),
+    ("!twitch", "https://www.twitch.tv/search?term={}", "Twitch", "media", ()),
+    ("!imdb", "https://www.imdb.com/find/?q={}", "IMDb", "media", ()),
+    ("!kp", "https://www.kinopoisk.ru/index.php?kp_query={}", "Кинопоиск", "media",
+     ("!kinopoisk",)),
+    ("!steam", "https://store.steampowered.com/search/?term={}", "Steam", "media", ()),
+
+    # Maps, images, weather
+    ("!maps", "https://www.google.com/maps/search/{}", "Google Maps", "geo", ("!map",)),
+    ("!ymaps", "https://yandex.ru/maps/?text={}", "Яндекс Карты", "geo", ()),
+    ("!osm", "https://www.openstreetmap.org/search?query={}", "OpenStreetMap", "geo", ()),
+    ("!img", "https://www.google.com/search?tbm=isch&q={}", "Google Images", "geo",
+     ("!images", "!pics")),
+    ("!yimg", "https://yandex.ru/images/search?text={}", "Яндекс Картинки", "geo", ()),
+    ("!unsplash", "https://unsplash.com/s/photos/{}", "Unsplash", "geo", ("!photo",)),
+    ("!weather", "https://wttr.in/{}?format=4", "Weather", "geo", ("!wttr",)),
+
+    # Shopping & jobs
+    ("!amazon", "https://www.amazon.com/s?k={}", "Amazon", "shop", ("!amzn",)),
+    ("!ebay", "https://www.ebay.com/sch/i.html?_nkw={}", "eBay", "shop", ()),
+    ("!ali", "https://www.aliexpress.com/w/wholesale-{}.html", "AliExpress", "shop",
+     ("!aliexpress",)),
+    ("!ozon", "https://www.ozon.ru/search/?text={}", "Ozon", "shop", ()),
+    ("!wb", "https://www.wildberries.ru/catalog/0/search.aspx?search={}", "Wildberries",
+     "shop", ("!wildberries",)),
+    ("!avito", "https://www.avito.ru/rossiya?q={}", "Avito", "shop", ()),
+    ("!ymarket", "https://market.yandex.ru/search?text={}", "Яндекс Маркет", "shop",
+     ("!market",)),
+    ("!hh", "https://hh.ru/search/vacancy?text={}", "hh.ru", "shop", ("!jobs",)),
+
+    # Russian social / media
+    ("!vk", "https://vk.com/search?c[q]={}&c[section]=auto", "VK", "ru", ()),
+    ("!habr", "https://habr.com/ru/search/?q={}", "Habr", "ru", ()),
+    ("!pikabu", "https://pikabu.ru/search?q={}", "Pikabu", "ru", ()),
+    ("!dtf", "https://dtf.ru/search?query={}", "DTF", "ru", ()),
+
+    # Tools
+    ("!translate", "https://translate.google.com/?text={}", "Google Translate",
+     "tools", ("!tr",)),
+    ("!deepl", "https://www.deepl.com/translator#auto/en/{}", "DeepL", "tools", ()),
+    ("!ytr", "https://translate.yandex.ru/?text={}", "Яндекс Переводчик", "tools", ()),
+    ("!regex", "https://regex101.com/?regex={}", "regex101", "tools", ()),
+    ("!ip", "https://ipinfo.io/{}", "ipinfo.io", "tools", ()),
+)
+
+BANG_COMMANDS = {bang: url for bang, url, _name, _group, _aliases in BANG_TABLE}
+BANG_NAMES = {bang: name for bang, _url, name, _group, _aliases in BANG_TABLE}
+BANG_GROUPS = {bang: group for bang, _url, _name, group, _aliases in BANG_TABLE}
+BANG_ALIASES = {
+    alias: bang
+    for bang, _url, _name, _group, aliases in BANG_TABLE
+    for alias in aliases
 }
 
 SPECIAL_COMMANDS = {
@@ -85,7 +181,7 @@ _HOSTNAME_RE = re.compile(r"^(?:[\w-]+\.)+[a-zA-Z]{2,}$")
 _SCHEME_HOST_RE = re.compile(r"^[a-zA-Z][\w+.-]*://[^/\s]+")
 
 
-def parse_query(query: str, default_engine: str = "google"):
+def parse_query(query: str, default_engine: str = "google", bangs_enabled: bool = True):
     query = query.strip()
 
     if not query:
@@ -101,14 +197,23 @@ def parse_query(query: str, default_engine: str = "google"):
     if "dimasbotyara" in lower.split() and not is_url(query):
         return {"type": "easter_egg"}
 
-    parts = query.split(None, 1)
-    if parts[0].lower() in BANG_COMMANDS:
-        bang = parts[0].lower()
-        search_text = parts[1] if len(parts) > 1 else ""
-        if search_text:
-            url = BANG_COMMANDS[bang].format(quote_plus(search_text))
-            return {"type": "redirect", "url": url}
-        return {"type": "empty"}
+    if bangs_enabled:
+        parts = query.split(None, 1)
+        token = parts[0].lower()
+        # An alias (``!wiki``) behaves exactly like its canonical bang (``!w``)
+        bang = token if token in BANG_COMMANDS else BANG_ALIASES.get(token)
+        if bang:
+            search_text = parts[1] if len(parts) > 1 else ""
+            if search_text:
+                url = BANG_COMMANDS[bang].format(quote_plus(search_text))
+                return {
+                    "type": "redirect",
+                    "url": url,
+                    "bang": bang,
+                    "bang_name": BANG_NAMES[bang],
+                }
+            # A bare "!w" clears the field: the list of bangs is the answer here
+            return {"type": "bang_hint", "query": token}
 
     # Unit conversion first: "5 m to ft" is not a URL either, and it must not
     # be swallowed by the calculator.
@@ -299,4 +404,14 @@ def get_engines_list():
 
 
 def get_bangs_list():
-    return BANG_COMMANDS
+    """Bang commands with the metadata the hint UI needs."""
+    return [
+        {
+            "bang": bang,
+            "url": url,
+            "name": BANG_NAMES[bang],
+            "group": BANG_GROUPS[bang],
+            "aliases": [a for a, target in BANG_ALIASES.items() if target == bang],
+        }
+        for bang, url in BANG_COMMANDS.items()
+    ]

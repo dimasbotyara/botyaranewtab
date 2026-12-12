@@ -12,6 +12,18 @@ const Search = {
         duckduckgo: { icon: '󰇥', type: 'nf' }
     },
     debounceTimer: null,
+    // Fallback used only when /api/search/parse cannot be reached
+    engineUrls: {
+        google: 'https://www.google.com/search?q=',
+        yandex: 'https://yandex.ru/search/?text=',
+        duckduckgo: 'https://duckduckgo.com/?q='
+    },
+    // The easter egg already fired for this exact text: the next Enter must
+    // behave like an ordinary search instead of firing it again.
+    eggSearched: '',
+    // Bang list for the hint panel (fetched once)
+    bangs: null,
+    bangsLoading: false,
 
     init() {
         this.input = document.getElementById('search-input');
@@ -27,6 +39,9 @@ const Search = {
 
     bindEvents() {
         this.input.addEventListener('input', () => {
+            // Any edit re-arms the easter egg: type the nickname again and it
+            // fires again (but Enter alone never re-fires it).
+            this.eggSearched = '';
             clearTimeout(this.debounceTimer);
             this.debounceTimer = setTimeout(() => this.onInput(), 150);
         });
@@ -58,12 +73,12 @@ const Search = {
         const names = { google: 'Google', yandex: 'Yandex', duckduckgo: 'DuckDuckGo' };
         this.input.placeholder = I18n.t('or_type_url', `Search ${names[engine]} or enter URL…`);
 
+        // Same box for every engine: font icons and the letter "Y" used to be
+        // 20px vs 17.6px, so the button wobbled when cycling engines.
         const engineData = this.engines[engine] || this.engines.google;
-        if (engineData.type === 'nf') {
-            this.engineIcon.className = 'nf search-engine-icon-nf';
-        } else {
-            this.engineIcon.className = 'search-engine-icon-text';
-        }
+        this.engineIcon.className = engineData.type === 'nf'
+            ? 'nf search-engine-icon-nf'
+            : 'search-engine-icon-text';
         this.engineIcon.textContent = engineData.icon;
     },
 
@@ -73,7 +88,8 @@ const Search = {
         const idx = (order.indexOf(current) + 1) % order.length;
         App.updateSetting('search_engine', order[idx]);
         this.updatePlaceholder();
-        Toast.info(`${order[idx].charAt(0).toUpperCase() + order[idx].slice(1)}`);
+        // No toast: the icon and the placeholder already say which engine is on
+        this.input.focus();
     },
 
     async onInput() {
@@ -98,12 +114,16 @@ const Search = {
             const resp = await fetch(`/api/search/parse?q=${encodeURIComponent(q)}&engine=${App.settings.search_engine || 'google'}`);
             const result = await resp.json();
 
+            this.previewType = result.type;
+
             if (result.type === 'calculator' && App.settings.search_calculator) {
                 this.showPreview(`<div class="preview-calc"><span class="preview-expr">${esc(result.expression)}</span><span class="preview-eq">=</span><span class="preview-result">${esc(result.result)}</span></div>`);
             } else if (result.type === 'color' && App.settings.search_color_preview) {
                 this.showPreview(`<div class="preview-color"><div class="color-swatch" data-bg="${safeColor(result.color)}"></div><span>${esc(result.color)}</span></div>`);
             } else if (result.type === 'conversion' && App.settings.search_unit_converter) {
                 this.showPreview(this.renderConversion(result));
+            } else if (result.type === 'bang_hint' && App.settings.search_bangs) {
+                this.showBangHint(q);
             } else {
                 this.hidePreview();
             }
@@ -154,6 +174,82 @@ const Search = {
             </div>`;
     },
 
+    /**
+     * Bang hint panel: shown while the query is a bare "!something".
+     * Lists the matching services (or the whole catalog once the user typed
+     * nothing but "!") so the 60+ bangs are discoverable instead of folklore.
+     */
+    async loadBangs() {
+        if (this.bangs || this.bangsLoading) return this.bangs;
+        this.bangsLoading = true;
+        try {
+            const resp = await fetch('/api/search/bangs');
+            const list = await resp.json();
+            this.bangs = Array.isArray(list) ? list : [];
+        } catch (e) {
+            this.bangs = [];
+        } finally {
+            this.bangsLoading = false;
+        }
+        return this.bangs;
+    },
+
+    async showBangHint(query) {
+        const all = await this.loadBangs();
+        if (!all.length) {
+            this.showPreview(this.renderEngineHint());
+            return;
+        }
+
+        const token = String(query || '').trim().toLowerCase();
+        const exact = token.length > 1;
+        const matches = exact
+            ? all.filter(b => b.bang === token || (b.aliases || []).includes(token)
+                || b.name.toLowerCase().startsWith(token.slice(1)))
+            : all;
+
+        if (!matches.length) {
+            this.showPreview(`<div class="preview-bang-empty">${esc(I18n.t('bang_none'))}
+                <span class="preview-bang-keys">${this.renderEngineHint()}</span></div>`);
+            return;
+        }
+
+        const shown = matches.slice(0, 12);
+        const rows = shown.map(b => `
+            <button type="button" class="bang-item" data-bang="${esc(b.bang)}">
+                <code>${esc(b.bang)}</code>
+                <span>${esc(b.name)}</span>
+            </button>`).join('');
+
+        const more = matches.length > shown.length
+            ? `<span class="preview-bang-more">+${matches.length - shown.length}</span>`
+            : '';
+
+        this.showPreview(`
+            <div class="preview-bang">
+                <div class="preview-bang-head">${esc(I18n.t('bang_title'))} ${more}</div>
+                <div class="preview-bang-grid">${rows}</div>
+            </div>`);
+
+        // Clicking a service fills the field with its bang and lets the user
+        // type the query — no navigation, nothing is lost.
+        this.preview.querySelectorAll('.bang-item').forEach(el => {
+            el.addEventListener('click', () => {
+                this.input.value = `${el.dataset.bang} `;
+                this.input.focus();
+                this.onInput();
+            });
+        });
+    },
+
+    renderEngineHint() {
+        const engine = App.settings.search_engine || 'google';
+        const names = { google: 'Google', yandex: 'Yandex', duckduckgo: 'DuckDuckGo' };
+        // The hint names the engine that Enter will actually use, so switching
+        // engine is visible without a toast.
+        return esc(I18n.t('bang_hint', `Enter — search ${names[engine] || engine}`));
+    },
+
     async submit() {
         const q = this.input.value.trim();
         if (!q) return;
@@ -171,33 +267,58 @@ const Search = {
                 return;
             }
 
-            if (result.type === 'easter_egg') {
-                Confetti.fire(5000);
-                Toast.success(I18n.t('easter_egg_triggered'));
-                this.clear();
+            if (result.type === 'bang_hint') {
+                // A naked "!w": the hint panel is already listing everything.
+                // Give the field back instead of searching for "!w".
+                this.input.focus();
                 return;
             }
 
-            if (result.navigate === false) {
-                // The query is a real URL: open it, not a search for it
-                if (result.url) window.location.href = result.url;
-            } else if (result.type === 'redirect' || result.type === 'calculator' ||
-                       result.type === 'color' || result.type === 'conversion') {
-                window.location.href = result.search_url || result.url;
+            if (result.type === 'easter_egg' && this.eggSearched !== q.toLowerCase()) {
+                // 🎉 Fire and forget: the typed text stays exactly where it is
+                // (that was the bug — the field was cleared and the second
+                // Enter had nothing left to search for).
+                Confetti.fire(5000);
+                Toast.success(I18n.t('easter_egg_triggered'));
+                this.eggSearched = q.toLowerCase();
+                this.hideAutocomplete();
+                this.showPreview(`<div class="preview-egg">
+                    <span class="preview-egg-text">${esc(I18n.t('easter_egg_hint'))}</span>
+                </div>`);
+                this.input.focus();
+                return;
             }
 
-            if (App.settings.search_history_enabled) {
-                fetch('/api/search/history', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query: q, engine: App.settings.search_engine })
-                });
-            }
+            // ── Real navigation ──
+            const target = result.navigate === false
+                // The query is a real URL: open it, not a search for it
+                ? result.url
+                // Server-computed search URL, in the engine the user picked;
+                // if the payload has none, build it client-side for that engine
+                : (result.search_url || result.url || this.fallbackSearchUrl(q));
+
+            if (!target) return;
+            this.saveHistory(q);
+            window.location.href = target;
         } catch (e) {
-            const engine = App.settings.search_engine || 'google';
-            const urls = { google: 'https://www.google.com/search?q=', yandex: 'https://yandex.ru/search/?text=', duckduckgo: 'https://duckduckgo.com/?q=' };
-            window.location.href = (urls[engine] || urls.google) + encodeURIComponent(q);
+            // The API is unreachable: still search, in the engine the user picked
+            window.location.href = this.fallbackSearchUrl(q);
         }
+    },
+
+    /** Search URL for the currently selected engine (no server needed). */
+    fallbackSearchUrl(query) {
+        const engine = App.settings.search_engine || 'google';
+        return (this.engineUrls[engine] || this.engineUrls.google) + encodeURIComponent(query);
+    },
+
+    saveHistory(query) {
+        if (!App.settings.search_history_enabled) return;
+        fetch('/api/search/history', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query, engine: App.settings.search_engine })
+        }).catch(() => {});
     },
 
     clear() {

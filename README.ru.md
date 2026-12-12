@@ -13,7 +13,7 @@
 ![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
-![Version](https://img.shields.io/badge/version-0.3.0-ffc857.svg)
+![Version](https://img.shields.io/badge/version-0.3.1-ffc857.svg)
 ![Type](https://img.shields.io/badge/type-Local--First-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-purple.svg)
 ![Flask](https://img.shields.io/badge/flask-3.1-000000?logo=flask&logoColor=white)
@@ -85,7 +85,14 @@
 - **Адаптивный цвет** — вытаскивает доминирующий цвет из обоев и применяет как акцент
 
 ### 🔍 Умный поиск
-- **Bang-команды** — `!g` Google, `!yt` YouTube, `!w` Википедия, `!gh` GitHub, `!r` Reddit, `!maps`, `!img`, `!translate` и другие
+- **Bang-команды** — 68 сервисов и 40 псевдонимов: `!g` Google, `!b` Bing,
+  `!br` Brave, `!yt` YouTube, `!w` Википедия, `!gh` GitHub, `!so` Stack Overflow,
+  `!mdn`, `!npm`, `!pypi`, `!spotify`, `!imdb`, `!kp` Кинопоиск, `!amazon`,
+  `!ozon`, `!wb` Wildberries, `!avito`, `!maps`, `!osm`, `!img`, `!weather`,
+  `!translate`, `!deepl`, `!habr`, `!vk`, `!hh` и другие. Введи просто «!» —
+  прямо в строке поиска появится весь список.
+- **Пасхалка** — набери `dimasbotyara` и нажми Enter дважды: первый Enter
+  запускает конфетти, второй ищет ник в твоём текущем поисковике
 - **Калькулятор прямо в строке** — набери `2+2` или `sqrt(16)` и увидишь ответ
 - **Конвертер единиц** — 13 категорий, единицы на английском *и* на русском:
   `10 км в мили`, `100 °F в °C`, `3 гб в мб`, `2 ч в мин`, `1 атм в пси`,
@@ -438,19 +445,34 @@ const Themes = {
 
 ### Bang-команды
 
-Открой `search_engine.py` → словарь `BANG_COMMANDS`:
+68 сервисов из коробки — введи один `!` в строке поиска, чтобы увидеть весь
+список прямо там, или `!y`, чтобы отфильтровать. Псевдонимы работают так же,
+как канонический bang (`!wiki` === `!w`).
+
+| Группа | Bang-команды |
+|---|---|
+| Поиск | `!g` Google · `!y` Яндекс · `!d` DuckDuckGo · `!b` Bing · `!br` Brave · `!sp` Startpage · `!eco` Ecosia · `!sx` SearXNG |
+| Знания | `!w` Wikipedia · `!wr` Википедия · `!wt` Викисловарь · `!arxiv` · `!scholar` · `!books` · `!cve` · `!wa` Wolfram Alpha |
+| Разработка | `!gh` GitHub · `!gl` GitLab · `!so` Stack Overflow · `!npm` · `!pypi` · `!crates` · `!nuget` · `!mvn` · `!docker` · `!aur` · `!mdn` · `!docs` · `!caniuse` · `!hn` · `!ph` |
+| Медиа | `!yt` YouTube · `!ytm` YT Music · `!tw` X · `!tg` Telegram · `!spotify` · `!sc` SoundCloud · `!lastfm` · `!genius` · `!netflix` · `!twitch` · `!imdb` · `!kp` Кинопоиск · `!steam` |
+| Карты и картинки | `!maps` · `!ymaps` · `!osm` · `!img` · `!yimg` · `!unsplash` · `!weather` |
+| Покупки и работа | `!amazon` · `!ebay` · `!ali` · `!ozon` · `!wb` Wildberries · `!avito` · `!ymarket` · `!hh` |
+| Русское | `!vk` · `!habr` · `!pikabu` · `!dtf` |
+| Инструменты | `!translate` · `!deepl` · `!ytr` · `!regex` · `!ip` |
+
+Свою команду добавить — одна строка в `search_engine.py` → `BANG_TABLE`:
 
 ```python
-BANG_COMMANDS = {
-    "!g": "https://www.google.com/search?q={}",
-    "!yt": "https://www.youtube.com/results?search_query={}",
-    # Добавь свои:
-    "!so": "https://stackoverflow.com/search?q={}",
-    "!np": "https://www.npmjs.com/search?q={}",
-}
+BANG_TABLE = (
+    # bang, шаблон ссылки, название, группа, псевдонимы
+    ("!g", "https://www.google.com/search?q={}", "Google", "web", ("!google",)),
+    # … добавляй свою:
+    ("!np", "https://www.npmjs.com/search?q={}", "npm", "dev", ("!npmjs",)),
+)
 ```
 
-Перезапусти сервер — заработают.
+Перезапусти сервер — заработает. Если выключить **Настройки → Поиск →
+Bang-команды**, то `!g коты` станет обычным поиском по тексту `!g коты`.
 
 ### Шрифты
 
