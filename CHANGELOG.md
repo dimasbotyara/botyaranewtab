@@ -14,7 +14,8 @@
   `search_engine.py`): поисковики (`!b` Bing, `!br` Brave, `!sp` Startpage,
   `!eco` Ecosia, `!sx` SearXNG), разработка (`!gl` GitLab, `!crates`, `!nuget`,
   `!mvn`, `!docker`, `!aur`, `!mdn`, `!docs`, `!caniuse`, `!hn`, `!ph`), знания
-  (`!wt`, `!arxiv`, `!scholar`, `!books`, `!cve`, `!wa`), медиа (`!ytm`,
+  (`!wt`, `!arxiv`, `!scholar`, `!books`, `!cve`, `!wa`), `!ph` Product Hunt
+  (отдельная группа `products` — это про запуски, не про код 😄), медиа (`!ytm`,
   `!spotify`, `!sc`, `!lastfm`, `!genius`, `!netflix`, `!twitch`, `!imdb`,
   `!kp` Кинопоиск, `!steam`), карты и картинки (`!ymaps`, `!osm`, `!yimg`,
   `!unsplash`, `!weather`), покупки и работа (`!amazon`, `!ebay`, `!ali`,

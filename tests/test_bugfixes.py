@@ -277,6 +277,22 @@ def test_bang_names_are_unique_enough_to_be_useful(client):
     assert len(names) == len(set(names))
 
 
+def test_product_hunt_is_not_filed_under_dev(client):
+    """!ph is Product Hunt — fun, but not exactly a developer tool."""
+    bangs = {b["bang"]: b for b in client.get("/api/search/bangs").get_json()}
+    assert bangs["!ph"]["name"] == "Product Hunt"
+    assert bangs["!ph"]["group"] == "products"
+    assert bangs["!ph"]["url"].startswith("https://www.producthunt.com/")
+
+
+def test_every_bang_group_is_known(client):
+    """A typo in `group` would silently create a one-item group."""
+    known = {"web", "knowledge", "dev", "products", "media",
+             "geo", "shop", "ru", "tools"}
+    groups = {b["group"] for b in client.get("/api/search/bangs").get_json()}
+    assert groups <= known, groups - known
+
+
 def test_alias_does_not_shadow_a_real_bang(client):
     from search_engine import BANG_ALIASES, BANG_COMMANDS
 

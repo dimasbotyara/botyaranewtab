@@ -446,7 +446,8 @@ right there, or `!y` to filter. Aliases work like the canonical bang
 |---|---|
 | Web search | `!g` Google · `!y` Yandex · `!d` DuckDuckGo · `!b` Bing · `!br` Brave · `!sp` Startpage · `!eco` Ecosia · `!sx` SearXNG |
 | Knowledge | `!w` Wikipedia · `!wr` Википедия · `!wt` Wiktionary · `!arxiv` · `!scholar` · `!books` · `!cve` · `!wa` Wolfram Alpha |
-| Dev | `!gh` GitHub · `!gl` GitLab · `!so` Stack Overflow · `!npm` · `!pypi` · `!crates` · `!nuget` · `!mvn` · `!docker` · `!aur` · `!mdn` · `!docs` · `!caniuse` · `!hn` · `!ph` |
+| Dev | `!gh` GitHub · `!gl` GitLab · `!so` Stack Overflow · `!npm` · `!pypi` · `!crates` · `!nuget` · `!mvn` · `!docker` · `!aur` · `!mdn` · `!docs` · `!caniuse` · `!hn` |
+| Product launches | `!ph` Product Hunt 😄 |
 | Media | `!yt` YouTube · `!ytm` YT Music · `!tw` X · `!tg` Telegram · `!spotify` · `!sc` SoundCloud · `!lastfm` · `!genius` · `!netflix` · `!twitch` · `!imdb` · `!kp` Кинопоиск · `!steam` |
 | Maps & images | `!maps` · `!ymaps` · `!osm` · `!img` · `!yimg` · `!unsplash` · `!weather` |
 | Shopping & jobs | `!amazon` · `!ebay` · `!ali` · `!ozon` · `!wb` Wildberries · `!avito` · `!ymarket` · `!hh` |
