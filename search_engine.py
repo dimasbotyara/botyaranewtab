@@ -63,7 +63,8 @@ BANG_TABLE = (
     ("!docs", "https://devdocs.io/#q={}", "DevDocs", "dev", ("!devdocs",)),
     ("!caniuse", "https://caniuse.com/?search={}", "Can I use", "dev", ()),
     ("!hn", "https://hn.algolia.com/?q={}", "Hacker News", "dev", ("!news",)),
-    ("!ph", "https://www.producthunt.com/search?q={}", "Product Hunt", "dev", ()),
+    # Product Hunt is about launches, not code — kept as its own little group
+    ("!ph", "https://www.producthunt.com/search?q={}", "Product Hunt", "products", ()),
 
     # Video, music, streaming
     ("!yt", "https://www.youtube.com/results?search_query={}", "YouTube", "media",

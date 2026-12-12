@@ -453,7 +453,8 @@ const Themes = {
 |---|---|
 | Поиск | `!g` Google · `!y` Яндекс · `!d` DuckDuckGo · `!b` Bing · `!br` Brave · `!sp` Startpage · `!eco` Ecosia · `!sx` SearXNG |
 | Знания | `!w` Wikipedia · `!wr` Википедия · `!wt` Викисловарь · `!arxiv` · `!scholar` · `!books` · `!cve` · `!wa` Wolfram Alpha |
-| Разработка | `!gh` GitHub · `!gl` GitLab · `!so` Stack Overflow · `!npm` · `!pypi` · `!crates` · `!nuget` · `!mvn` · `!docker` · `!aur` · `!mdn` · `!docs` · `!caniuse` · `!hn` · `!ph` |
+| Разработка | `!gh` GitHub · `!gl` GitLab · `!so` Stack Overflow · `!npm` · `!pypi` · `!crates` · `!nuget` · `!mvn` · `!docker` · `!aur` · `!mdn` · `!docs` · `!caniuse` · `!hn` |
+| Запуски продуктов | `!ph` Product Hunt 😄 |
 | Медиа | `!yt` YouTube · `!ytm` YT Music · `!tw` X · `!tg` Telegram · `!spotify` · `!sc` SoundCloud · `!lastfm` · `!genius` · `!netflix` · `!twitch` · `!imdb` · `!kp` Кинопоиск · `!steam` |
 | Карты и картинки | `!maps` · `!ymaps` · `!osm` · `!img` · `!yimg` · `!unsplash` · `!weather` |
 | Покупки и работа | `!amazon` · `!ebay` · `!ali` · `!ozon` · `!wb` Wildberries · `!avito` · `!ymarket` · `!hh` |
