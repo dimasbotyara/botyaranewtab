@@ -352,7 +352,17 @@ _PREFIXES = (
     "сколько ", "сколько будет ", "convert_", "конвертер ",
 )
 
-_ARROWS = ("->", "=>", "→", "⟶", "⇒", "—>", "-->")
+# Every way people draw "becomes". A bare ">" is the one people actually type
+# on a phone: "100мб>гб" — and `->` has to be listed before `>` or the hyphen
+# would be left dangling in front of the unit.
+_ARROWS = (
+    "->", "=>", "→", "⟶", "⇒", "—>", "-->", "⟹", "↦",
+    ">", "≻", "»", "→",
+)
+
+# A unit token may contain letters (any script), digits, /, ², ³, . and °.
+# Everything else is shell/punctuation noise (`` , `! ? ( ) [ ] { } * & | ; : )
+_UNIT_TOKEN_RE = re.compile(r"^[\w/.\-°²³]+$", re.UNICODE)
 
 _NUMBER = r"[-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)"
 
@@ -498,6 +508,11 @@ def convert_units(text: str) -> dict | None:
 
     value = _parse_number(match.group("num"))
     if value is None:
+        return None
+
+    if not _UNIT_TOKEN_RE.match(match.group("from")) or \
+            not _UNIT_TOKEN_RE.match(match.group("to")):
+        # "5 cats: dogs" / "5 `rm -rf` to x" is a search, not a conversion
         return None
 
     source = _lookup(match.group("from"))

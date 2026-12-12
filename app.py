@@ -482,10 +482,16 @@ def api_search_parse():
     query = request.args.get("q", "")
     engine = request.args.get("engine", "google")
 
+    # "Bang commands" is a user setting: when it is off, "!g cats" is a normal
+    # search for "!g cats" instead of silently going to Google.
+    bangs_enabled = get_db_setting_global("search_bangs")
+    if not isinstance(bangs_enabled, bool):
+        bangs_enabled = True
+
     # `navigate: false` tells the client the query is a real URL and has to be
     # opened as-is, never searched for. The ordering (conversion → calculator →
     # URL → colour → search) lives in search_engine.parse_query only.
-    payload = dict(parse_query(query, engine))
+    payload = dict(parse_query(query, engine, bangs_enabled=bangs_enabled))
     payload["navigate"] = not is_url(query)
     return jsonify(payload)
 

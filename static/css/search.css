@@ -53,14 +53,33 @@
     background: rgba(var(--text-primary-rgb), 0.08);
 }
 
+/*
+ * Every engine icon sits in the very same box: the font icons (󰊭, 󰇥) and the
+ * letter "Y" used to render at 20px vs ~17.6px, so the button visibly jumped
+ * when cycling engines. Fixed width/height + centred glyph = no wobble.
+ */
+#search-engine-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* Both variants share this box, so the button never jumps */
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 1.25rem;
+    line-height: 1;
+    text-align: center;
+    overflow: visible;
+}
+
 .search-engine-icon-text {
+    /* The letter "Y" of Yandex: same size as the icon glyphs */
     font-family: inherit;
     font-weight: 700;
-    font-size: 1.1rem;
 }
 
 .search-engine-icon-nf {
-    font-size: 1.25rem;
+    /* Nerd Font glyphs sit a touch low on their own baseline */
+    transform: translateY(-0.5px);
 }
 
 .search-input {
@@ -161,6 +180,93 @@
 
 .preview-rate {
     font-variant-numeric: tabular-nums;
+}
+
+/* ─── Bang hint ("!w" → catalog of services) ────────────────────────────── */
+
+.preview-bang {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.preview-bang-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.preview-bang-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 6px;
+}
+
+.bang-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) / 1.5);
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.85rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.bang-item code {
+    color: var(--accent);
+    font-family: inherit;
+    font-weight: 700;
+}
+
+.bang-item:hover,
+.bang-item:focus-visible {
+    background: rgba(var(--accent-rgb), 0.12);
+    border-color: var(--accent);
+    color: var(--text-primary);
+}
+
+.preview-bang-more {
+    color: var(--accent);
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.preview-bang-empty {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--text-secondary);
+}
+
+.preview-bang-keys {
+    color: var(--text-muted);
+}
+
+/* ─── Easter egg ("dimasbotyara") ───────────────────────────────────────── */
+
+.preview-egg {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.preview-egg-text {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.preview-egg-text strong {
+    color: var(--accent);
 }
 
 .color-swatch {
