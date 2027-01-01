@@ -379,6 +379,7 @@ const Settings = {
             const fd = new FormData(); fd.append('file', file);
             const resp = await fetch('/api/shortcuts/import', { method: 'POST', body: fd });
             const data = await resp.json();
+            if (!resp.ok) { Toast.error(data.error || I18n.t('toast_error')); return; }
             Toast.success(`Imported ${data.added || 0} shortcuts`);
             Shortcuts.load(); this.loadShortcutsList();
         });
@@ -396,7 +397,12 @@ const Settings = {
                 const file = e.target.files[0]; if (!file) return;
                 const fd = new FormData(); fd.append('file', file);
                 const resp = await fetch('/api/settings/import', { method: 'POST', body: fd });
-                if (resp.ok) { Toast.success(I18n.t('toast_settings_imported')); setTimeout(() => location.reload(), 500); }
+                if (resp.ok) {
+                    Toast.success(I18n.t('toast_settings_imported'));
+                    setTimeout(() => location.reload(), 500);
+                } else {
+                    Toast.error(I18n.t('toast_error'));
+                }
             });
             document.getElementById('btn-reset-all')?.addEventListener('click', async () => {
                 if (!confirm(I18n.t('reset_confirm'))) return;
@@ -466,14 +472,22 @@ const Settings = {
                 const title = prompt(I18n.t('countdown_title')); if (!title) return;
                 const date = prompt(I18n.t('countdown_date') + ' (YYYY-MM-DD)'); if (!date) return;
                 const emoji = prompt(I18n.t('countdown_emoji'), '📅') || '📅';
-                await fetch('/api/countdowns', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, target_date: date, emoji }) });
-                this.loadWidgetSettings(); Widgets.loadCountdowns();
+                const resp = await fetch('/api/countdowns', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, target_date: date, emoji }) });
+                if (resp.ok) {
+                    this.loadWidgetSettings(); Widgets.loadCountdowns();
+                } else {
+                    Toast.error(I18n.t('toast_error'));
+                }
             });
             document.getElementById('btn-add-world-clock')?.addEventListener('click', async () => {
                 const label = prompt(I18n.t('world_clock_label') || 'Label'); if (!label) return;
                 const tz = prompt(I18n.t('world_clock_tz') || 'Timezone (e.g. Asia/Tokyo)'); if (!tz) return;
-                await fetch('/api/world-clocks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label, timezone: tz }) });
-                this.loadWidgetSettings(); Widgets.loadWorldClocks();
+                const resp = await fetch('/api/world-clocks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label, timezone: tz }) });
+                if (resp.ok) {
+                    this.loadWidgetSettings(); Widgets.loadWorldClocks();
+                } else {
+                    Toast.error(I18n.t('toast_error'));
+                }
             });
 
             // Add shortcut from settings
@@ -485,6 +499,10 @@ const Settings = {
         const fd = new FormData(); fd.append('file', file);
         const resp = await fetch('/api/backgrounds', { method: 'POST', body: fd });
         const bg = await resp.json();
+        if (!resp.ok || !bg.id) {
+            Toast.error(bg.error || I18n.t('toast_error'));
+            return;
+        }
         Toast.success(I18n.t('toast_bg_uploaded'));
         App.updateSetting('bg_source', 'image'); App.updateSetting('bg_image_id', bg.id);
         this.loadBackgroundImages();

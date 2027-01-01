@@ -319,6 +319,10 @@ const Shortcuts = {
         try {
             const resp = await fetch('/api/shortcuts/icon', { method: 'POST', body: formData });
             const data = await resp.json();
+            if (!resp.ok || !data.path) {
+                Toast.error(data.error || I18n.t('toast_error'));
+                return;
+            }
             this.customIconPath = data.path;
             document.getElementById('shortcut-icon-name').textContent = file.name;
         } catch (e) {

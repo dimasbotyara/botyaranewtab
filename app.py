@@ -243,13 +243,16 @@ def _hostname_of(value: str) -> str:
         return ""
 
 
-def is_trusted_host(host: str) -> bool:
+def is_trusted_host(host: str, *, allow_wildcard: bool = True) -> bool:
     """Allow loopback, private/LAN IPs and local-looking hostnames only.
 
-    Set BOTYARA_ALLOWED_HOSTS=* to disable the host check entirely — needed when
-    the page is reached through a reverse proxy (no effect on JSON/Origin checks).
+    Set BOTYARA_ALLOWED_HOSTS=* to disable the Host header check entirely —
+    needed when the page is reached through a reverse proxy. That wildcard
+    must have no effect on the Origin check (callers pass allow_wildcard=False
+    there), otherwise any site could bypass CSRF protection simply by using a
+    browser/request that omits Sec-Fetch-Site.
     """
-    if "*" in _EXTRA_HOSTS:
+    if allow_wildcard and "*" in _EXTRA_HOSTS:
         return True
     if not host:
         return False
@@ -287,7 +290,7 @@ def guard_local_api():
     origin = request.headers.get("Origin")
     if origin:
         origin_host = _hostname_of(origin)
-        if not is_trusted_host(origin_host) and origin_host != host:
+        if not is_trusted_host(origin_host, allow_wildcard=False) and origin_host != host:
             return api_error("Origin not allowed", 403)
     return None
 
@@ -727,11 +730,15 @@ def api_import_shortcuts():
         return api_error("No file", 400)
     content = f.read().decode("utf-8", errors="ignore")
 
+    ext = os.path.splitext(f.filename.lower())[1]
+    if ext not in (".json", ".html", ".htm"):
+        return api_error("Unsupported file format (use .json or .html)", 400)
+
     shortcuts = []
     try:
-        if f.filename.endswith(".json"):
+        if ext == ".json":
             shortcuts = json.loads(content)
-        elif f.filename.endswith((".html", ".htm")):
+        else:
             from bs4 import BeautifulSoup
             soup = BeautifulSoup(content, "html.parser")
             for a in soup.find_all("a", href=True):
@@ -822,10 +829,9 @@ def api_upload_background():
 def api_delete_background(bid):
     conn = get_db()
     row = conn.execute("SELECT filename FROM backgrounds WHERE id = ?", (bid,)).fetchone()
+    filepath = None
     if row:
         filepath = os.path.join(BACKGROUNDS_DIR, row["filename"])
-        if os.path.exists(filepath):
-            os.remove(filepath)
         conn.execute("DELETE FROM backgrounds WHERE id = ?", (bid,))
         # Don't leave the page pointing at a file that no longer exists
         if get_db_setting(conn, "bg_image_id") == bid:
@@ -839,6 +845,10 @@ def api_delete_background(bid):
             )
         conn.commit()
     conn.close()
+    # Only unlink after the DB change is durable: a failed commit must not
+    # leave a row pointing at a deleted file.
+    if filepath and os.path.exists(filepath):
+        os.remove(filepath)
     return jsonify({"ok": True})
 
 
@@ -910,9 +920,14 @@ def api_add_countdown():
         return api_error("title required", 400)
     if not target_date:
         return api_error("target_date required", 400)
-    # Anything else renders as "Invalid Date" in the widget, or as NaN days
+    # Anything else renders as "Invalid Date" in the widget, or as NaN days.
+    # Require the exact YYYY-MM-DD shape: date.fromisoformat() also accepts
+    # basic/week forms that JavaScript's Date parser rejects, and checking only
+    # the first 10 characters would let trailing junk through.
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", target_date):
+        return api_error("target_date must be an ISO date (YYYY-MM-DD)", 400)
     try:
-        datetime.date.fromisoformat(target_date[:10])
+        datetime.date.fromisoformat(target_date)
     except ValueError:
         return api_error("target_date must be an ISO date (YYYY-MM-DD)", 400)
 

@@ -4,8 +4,11 @@ const Widgets = {
     notesSaveTimer: null,
     notesLoaded: false,
     weatherCache: null,
+    weatherKey: null,
     weatherLastFetch: 0,
     weatherFetchInFlight: false,
+    weatherFetchInFlightKey: null,
+    weatherNeedsRefetch: false,
     weatherRetryTimer: null,
     weatherRefreshTimer: null,
     weatherRetryDelay: 0,
@@ -153,44 +156,72 @@ const Widgets = {
         if (monthPctEl) monthPctEl.textContent = monthPct + '%';
     },
 
+    /** Cache identity: switching city or °C/°F must never re-show old data. */
+    weatherCacheKey(s) {
+        return `${s.weather_lat},${s.weather_lon},${s.weather_units || 'celsius'}`;
+    },
+
     async loadWeather(s) {
         s = s || App.settings;
         if (s.weather_lat == null || s.weather_lon == null) return;
-        if (Date.now() - this.weatherLastFetch < 600000 && this.weatherCache) {
+        const key = this.weatherCacheKey(s);
+
+        if (this.weatherKey !== key) {
+            // Coordinates or unit changed: the old cache is now wrong.
+            this.weatherCache = null;
+            this.weatherKey = key;
+            this.weatherLastFetch = 0;
+            this.stopWeatherRetry();
+        }
+
+        if (this.weatherCache && Date.now() - this.weatherLastFetch < 600000) {
             this.renderWeather(this.weatherCache);
             return;
         }
-        if (this.weatherFetchInFlight) return;
+        if (this.weatherFetchInFlight) {
+            if (this.weatherFetchInFlightKey !== key) this.weatherNeedsRefetch = true;
+            return;
+        }
 
         // Show last known weather (from a previous session) while fetching
-        if (!this.weatherCache) this.renderStoredWeather();
+        if (!this.weatherCache) this.renderStoredWeather(key);
 
         this.weatherFetchInFlight = true;
+        this.weatherFetchInFlightKey = key;
         try {
             const resp = await fetch(`/api/weather?lat=${s.weather_lat}&lon=${s.weather_lon}&units=${s.weather_units || 'celsius'}`);
             const data = await resp.json();
             if (data.error) throw new Error(data.error);
+            // A newer key arrived while the request was in flight — don't
+            // paint stale units/coordinates, let the pending reload do it.
+            if (this.weatherCacheKey(App.settings) !== key) return;
 
             this.weatherCache = data;
             this.weatherLastFetch = Date.now();
             this.weatherRetryDelay = 0;
             try {
-                localStorage.setItem('weather_cache', JSON.stringify({ data, ts: this.weatherLastFetch }));
+                localStorage.setItem('weather_cache', JSON.stringify({ key, data, ts: this.weatherLastFetch }));
             } catch (e) {}
             this.renderWeather(data);
             this.scheduleWeatherRefresh();
         } catch (e) {
+            if (this.weatherCacheKey(App.settings) !== key) return;
             console.error('Weather error:', e);
             this.scheduleWeatherRetry();
         } finally {
             this.weatherFetchInFlight = false;
+            this.weatherFetchInFlightKey = null;
+            if (this.weatherNeedsRefetch) {
+                this.weatherNeedsRefetch = false;
+                this.loadWeather();
+            }
         }
     },
 
-    renderStoredWeather() {
+    renderStoredWeather(key) {
         let stored = null;
         try { stored = JSON.parse(localStorage.getItem('weather_cache') || 'null'); } catch (e) {}
-        if (!stored || !stored.data) return;
+        if (!stored || !stored.data || stored.key !== key) return;
         if (Date.now() - (stored.ts || 0) > 30 * 60000) stored.data = { ...stored.data, stale: true };
         this.weatherCache = stored.data;
         this.weatherLastFetch = stored.ts || 0;
@@ -237,11 +268,15 @@ const Widgets = {
         this.weatherRefreshTimer = setTimeout(() => this.loadWeather(), 600000);
     },
 
-    stopWeather() {
+    stopWeatherRetry() {
         clearTimeout(this.weatherRetryTimer);
-        clearTimeout(this.weatherRefreshTimer);
         this.weatherRetryDelay = 0;
         this.setWeatherError(false);
+    },
+
+    stopWeather() {
+        this.stopWeatherRetry();
+        clearTimeout(this.weatherRefreshTimer);
     },
 
     renderWeather(data) {
