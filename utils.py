@@ -101,7 +101,7 @@ def detect_font_format(data: bytes) -> str | None:
         return "woff2"
     if data[:4] == b"wOFF":
         return "woff"
-    if data[:5] == b"OTTO":
+    if data[:4] == b"OTTO":
         return "otf"
     if data[:4] in (b"\x00\x01\x00\x00", b"true", b"ttcf"):
         return "ttf"

@@ -205,8 +205,8 @@ def test_every_i18n_key_used_in_the_ui_exists():
 def test_service_worker_cache_was_bumped_for_this_release(client):
     """Assets are served stale-while-revalidate: a new tag is what ships them."""
     body = client.get("/sw.js").get_data(as_text=True)
-    assert "botyaranewtab-v7" in body
-    assert "botyaranewtab-v6" not in body
+    assert "botyaranewtab-v8" in body
+    assert "botyaranewtab-v7" not in body
 
 
 def test_service_worker_navigations_are_network_first(client):

@@ -37,6 +37,7 @@ WMO_CODES = {
 WTTR_TO_WMO = {
     113: 0, 116: 2, 119: 3, 122: 3, 143: 45, 176: 61, 179: 71, 182: 61,
     185: 61, 200: 95, 227: 71, 230: 75, 248: 45, 260: 45, 281: 51, 284: 53,
+    263: 51, 266: 71,
     293: 61, 296: 61, 299: 63, 302: 63, 305: 65, 308: 65, 311: 51, 314: 53,
     317: 71, 320: 73, 323: 71, 326: 71, 329: 73, 332: 73, 335: 75, 338: 75,
     350: 61, 353: 80, 356: 81, 359: 82, 362: 61, 365: 61, 368: 71, 371: 75,
@@ -69,8 +70,17 @@ METNO_TO_WMO = {
     "snowshowers": 85,
     "heavysnow": 75,
     "heavysnowshowers": 86,
+    # met.no's official codes contain a typo (double "s" after "light") for
+    # the light sleet/snow shower thunder symbols — keep both spellings so a
+    # future upstream fix keeps working too.
+    "lightssnowshowersandthunder": 95,
     "lightsnowshowersandthunder": 95,
     "lightssleetshowersandthunder": 95,
+    "lightsleetshowersandthunder": 95,
+    "lightrainandthunder": 95,
+    "lightrainshowersandthunder": 95,
+    "lightsleetandthunder": 95,
+    "lightsnowandthunder": 95,
     "snowshowersandthunder": 95,
     "sleetandthunder": 95,
     "heavysleetandthunder": 95,

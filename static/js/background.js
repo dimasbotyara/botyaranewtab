@@ -27,6 +27,7 @@ const Background = {
         this.bgLayer.className = 'bg-layer';
         this.removeParallax();
         this.removeKenBurns();
+        this.removeRotate();
 
         const source = s.bg_source || 'theme';
 
@@ -218,8 +219,15 @@ const Background = {
         if (this.bgLayer) this.bgLayer.classList.remove('ken-burns');
     },
 
+    removeRotate() {
+        if (this.rotateInterval) {
+            clearInterval(this.rotateInterval);
+            this.rotateInterval = null;
+        }
+    },
+
     enableRotate(intervalMin) {
-        if (this.rotateInterval) clearInterval(this.rotateInterval);
+        this.removeRotate();
         this.rotateInterval = setInterval(async () => {
             if (this.backgrounds.length > 1) {
                 const bg = this.backgrounds[Math.floor(Math.random() * this.backgrounds.length)];

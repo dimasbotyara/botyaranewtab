@@ -1,7 +1,7 @@
 """botyaranewtab configuration."""
 
 # Public version of the app (independent of DB_VERSION, which tracks schema).
-APP_VERSION = "0.3.1"
+APP_VERSION = "0.3.2"
 
 import os
 

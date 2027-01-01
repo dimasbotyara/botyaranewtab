@@ -94,6 +94,10 @@ const Search = {
 
     async onInput() {
         const q = this.input.value.trim();
+        // Requests race the network, not just the debounce timer: tag this
+        // call so a slower, now-stale response can never clobber what a
+        // faster, more recent one (or an empty query) already rendered.
+        const seq = (this.inputSeq = (this.inputSeq || 0) + 1);
 
         if (!q) {
             this.hidePreview();
@@ -113,6 +117,7 @@ const Search = {
             // the one Enter navigates with.
             const resp = await fetch(`/api/search/parse?q=${encodeURIComponent(q)}&engine=${App.settings.search_engine || 'google'}`);
             const result = await resp.json();
+            if (seq !== this.inputSeq) return;
 
             this.previewType = result.type;
 
@@ -123,25 +128,26 @@ const Search = {
             } else if (result.type === 'conversion' && App.settings.search_unit_converter) {
                 this.showPreview(this.renderConversion(result));
             } else if (result.type === 'bang_hint' && App.settings.search_bangs) {
-                this.showBangHint(q);
+                this.showBangHint(q, seq);
             } else {
                 this.hidePreview();
             }
         } catch (e) {
-            this.hidePreview();
+            if (seq === this.inputSeq) this.hidePreview();
         }
 
         if (App.settings.search_autocomplete && q.length >= 2) {
             try {
                 const resp = await fetch(`/api/search/autocomplete?q=${encodeURIComponent(q)}`);
                 const suggestions = await resp.json();
+                if (seq !== this.inputSeq) return;
                 if (suggestions.length > 0) {
                     this.showAutocomplete(suggestions);
                 } else {
                     this.hideAutocomplete();
                 }
             } catch (e) {
-                this.hideAutocomplete();
+                if (seq === this.inputSeq) this.hideAutocomplete();
             }
         } else {
             this.hideAutocomplete();
@@ -194,8 +200,9 @@ const Search = {
         return this.bangs;
     },
 
-    async showBangHint(query) {
+    async showBangHint(query, seq) {
         const all = await this.loadBangs();
+        if (seq !== undefined && seq !== this.inputSeq) return;
         if (!all.length) {
             this.showPreview(this.renderEngineHint());
             return;
@@ -380,11 +387,16 @@ const Search = {
         const url = this.input.value.trim();
         if (!url) return;
         try {
-            await fetch('/api/shortcuts', {
+            const resp = await fetch('/api/shortcuts', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ url })
             });
+            if (!resp.ok) {
+                const data = await resp.json().catch(() => ({}));
+                Toast.error(data.error || I18n.t('toast_error'));
+                return;
+            }
             Toast.success(I18n.t('toast_shortcut_added'));
             Shortcuts.load();
             this.clear();
